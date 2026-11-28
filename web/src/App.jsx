@@ -18,6 +18,7 @@ import HelpDialog from "./help-dialog/HelpDialog.jsx";
 import { HELP_SECTIONS } from "./helpContent";
 // Opened from Customer Agent LAB (UC-NHI1 routes here): strip + header Back only; no tab or vertical is preselected.
 import ReturnLink from "./return-link/ReturnLink.jsx";
+import ModeModal from "./mode-modal/ModeModal.jsx";
 
 export const TABS = [
   { id: "inventory", label: "Inventory" },
@@ -29,9 +30,21 @@ export const TABS = [
   { id: "diagram", label: "Diagram" },
   { id: "talk", label: "Talk track" },
 ];
-// The banner is never blank and never claims one mode before it knows: until the story answers it says both, honestly.
-const TAIL = "Every product claim is a Ping release claim, UNVERIFIED on our tenant (release 2026-11-02). Nothing here calls a real cloud, provider API, gateway or tenant.";
-export const BANNER_UNKNOWN = `SIMULATED, MOCK, LIVE or REAL mode. ${TAIL}`;
+// The Real-or-mock modal replaced the long simulation banner. Its line is never blank and never claims one mode before it knows: until the mode is known it says
+// so, honestly. Mock and Live are both simulated (Live is the lab's own local engine acting on your proposals), so both are the MOCK word with their own line;
+// Real (the "privilege" mode) is a read-only fetch of your PingOne Privilege console.
+const UNVERIFIED = "Every product claim is a Ping release claim, UNVERIFIED on our tenant (release 2026-11-02).";
+export const MODE_LINES = {
+  unknown: `Simulated; the mode (Mock, Live or Real) is not known yet. ${UNVERIFIED} Nothing here calls a real cloud, provider API, gateway or tenant.`,
+  mock: `Everything on this page is simulated: tables from the lab's own governance engine, read-only; no cloud account, provider API, gateway or tenant is touched. ${UNVERIFIED}`,
+  live: `Live is still simulated: the lab's own local engine acts on your proposals, approvals, syncs and gateway changes, loopback only, zero outbound network. ${UNVERIFIED}`,
+  real: `Read-only against your live PingOne Privilege console: the inventory and the AgentCore gateway tab come from it, nothing is written to the tenant, and proposals, syncs, findings and the score are still the lab's own engine. ${UNVERIFIED}`,
+};
+// What the modal shows for a page mode (null until the mode is known). Live gets its own storage key so switching Mock to Live shows the modal again.
+export const modalFor = (mode) => (mode === "privilege"
+  ? { mode: "real", line: MODE_LINES.real, storageKey: "agov-mode" }
+  : mode === "live" ? { mode: "mock", line: MODE_LINES.live, storageKey: "agov-live" }
+  : { mode: "mock", line: mode === "mock" ? MODE_LINES.mock : MODE_LINES.unknown, storageKey: "agov-mode" });
 const WRITE_TABS = ["inventory", "ownership", "sync", "gateway", "private"];
 
 const tabFromHash = () => { const h = window.location.hash.replace("#", ""); return TABS.some((t) => t.id === h) ? h : "inventory"; };
@@ -77,7 +90,7 @@ export default function App() {
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
-  // Rule 19: switching is a server call (POST /api/mode with exactly {source}), then the data reloads so the banner,
+  // Rule 19: switching is a server call (POST /api/mode with exactly {source}), then the data reloads so the modal,
   // mode chip and every tab reflect the mode the server answered with.
   const [modeError, setModeError] = useState(null);
   const [realNote, setRealNote] = useState(null);
@@ -114,7 +127,7 @@ export default function App() {
   const roster = lab.state?.roster || [];
   // The acting user: the visitor's pick if it is still in the roster, else the first administrator.
   const actor = roster.some((p) => p.id === actorChoice) ? actorChoice : (roster.find((p) => p.role === "admin")?.id || "");
-  const banner = story && mode ? (story.banner[mode] || BANNER_UNKNOWN) : BANNER_UNKNOWN;
+  const modal = modalFor(mode);
   const ready = story && mode;
   const props = { story, mode, vertical, lab, actor };
   return (
@@ -151,7 +164,6 @@ export default function App() {
         </TopMenu>
       </header>
       <main className="page">
-        <p className="banner" role="status" data-state={mode === "privilege" ? "real" : mode === "live" ? "live" : "mock"} data-testid="banner">{banner}</p>
         <ReturnLink app="agent-governance-lab" />
         {(error || lab.error) && <p className="app-error" role="alert">Could not load the lab ({error || lab.error}). Is the server running?</p>}
         {modeError && <p className="app-error" role="alert" data-testid="mode-error">{modeError}</p>}
@@ -198,7 +210,7 @@ export default function App() {
           )}
         </div>
       </main>
-
+      <ModeModal mode={modal.mode} lines={{ mock: modal.line, real: modal.line }} storageKey={modal.storageKey} />
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={story?.talkTrack ?? []} />
       <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} sections={HELP_SECTIONS} docsUrl="https://github.com/curtismu7/agent-governance-LAB#readme" />
     </div>

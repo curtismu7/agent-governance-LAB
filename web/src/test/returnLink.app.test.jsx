@@ -19,7 +19,7 @@ beforeAll(async () => {
   globalThis.fetch = (u, init = {}) => realFetch(typeof u === "string" && u.startsWith("/") ? `${base}${u}` : u, { ...init, headers: { origin: base, ...(init.headers || {}) } });
 });
 afterAll(async () => { globalThis.fetch = realFetch; await new Promise((r) => server.close(r)); });
-afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
+afterEach(() => { cleanup(); sessionStorage.clear(); window.history.replaceState(null, "", "/"); });
 const T = { timeout: 20000 };
 
 const NOTE = { name: "Opened from Customer Agent LAB" };
@@ -34,15 +34,15 @@ describe("return link", () => {
     for (const [h, f] of pins) expect(createHash("sha256").update(fs.readFileSync(path.join(dir, f))).digest("hex"), f).toBe(h);
   });
 
-  it("?from=customer-agent: banner first in main, strip right below, header Back in the shell bar", async () => {
+  it("?from=customer-agent: the strip opens main (no banner above it), header Back in the shell bar", async () => {
     window.history.replaceState(null, "", "/?from=customer-agent&uc=UC-NHI1&vertical=banking");
     render(<App />);
     const note = await screen.findByRole("note", NOTE);
     await screen.findByTestId("scenarios", {}, T);
     expect(note.textContent).toContain("UC-NHI1");
-    expect(screen.getByTestId("banner").nextElementSibling).toBe(note);
+    expect(screen.queryByTestId("banner")).toBeNull();
     expect(document.querySelector("header.shell-bar .shell-right button.return-link--header")).not.toBeNull(); // header Back in the shell bar TopMenu
-    expect(document.querySelector("main").firstElementChild).toBe(screen.getByTestId("banner")); // shell bar first, then main with the banner first
+    expect(document.querySelector("main").firstElementChild).toBe(note); // shell bar first, then main opens with the strip
     expect(screen.getAllByRole("button", { name: /Back to Customer Agent LAB/ })).toHaveLength(2);
   });
 

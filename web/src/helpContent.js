@@ -19,14 +19,14 @@ export const HELP_SECTIONS = [
     body: [
       "Mock (default): read-only tables generated from the lab's own engine running eight scripted scenarios (a doctor check and a test fail if the tables drift). Every write control is off and the API answers 409.",
       "Live (owner-run, still local): the same engine acts on your own proposals, approvals, syncs and gateway changes, as the person you pick in the Act as picker. The lab has no sign-in, so you can try the wrong person — self-approval and a custodian approving are refused, and the audit log names who acted. Live never leaves loopback and never touches a cloud.",
-      "Real (Privilege): reads the live PingOne Privilege console REST API read-only with the settings file's key and secret. The banner says which mode you are in."
+      "Real (Privilege): reads the live PingOne Privilege console REST API read-only with the settings file's key and secret. The modal the page opens on says which mode you are in."
     ]
   },
   {
     heading: "How to use the page",
     body: [
       "Tabs: Inventory (the dashboard and per-agent deep anatomy), Permission review (the five-level score), Ownership (propose, approve or deny, execute — plus remediation, succession and the certification campaign), Safe sync (inject failures, watch a partial run mark unseen agents unknown, never gone), AgentCore gateway (disable a target, flip the WAF mode, close a bypass route, flip log-only to enforcing behind a typed confirmation), Private network, Diagram, Talk track.",
-      "Diagram boxes can be dragged; Reset in the header restores them. Presenter is the P key (Esc leaves); the simulation banner stays. Vertical packs (finance, health, retail) change every name."
+      "Diagram boxes can be dragged; Reset in the header restores them. Presenter is the P key (Esc leaves). Vertical packs (finance, health, retail) change every name."
     ]
   },
   {

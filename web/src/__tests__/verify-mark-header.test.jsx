@@ -22,7 +22,7 @@ beforeAll(async () => {
   };
 });
 afterAll(async () => { globalThis.fetch = realFetch; await new Promise((r) => server.close(r)); });
-afterEach(() => { cleanup(); shelf = null; shelfCalls.length = 0; window.history.replaceState(null, "", "/"); });
+afterEach(() => { cleanup(); sessionStorage.clear(); shelf = null; shelfCalls.length = 0; window.history.replaceState(null, "", "/"); });
 const T = { timeout: 20000 };
 const mark = (status, label, extra = {}) => ({ status, label, note: "", updatedAt: "2026-11-15", source: "shipped", ...extra });
 const topMenu = async () => within(await screen.findByTestId("top-menu", {}, T));

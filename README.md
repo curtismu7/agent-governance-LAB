@@ -87,7 +87,7 @@ Other variables: `VITE_PORT` (Vite dev server, default 7301, `npm run dev -w web
 
 ## Mock and live modes
 
-The header has a **Mock / Live** toggle on every page, and the banner and the mode chip show the same mode. Mock reads tables generated from the engine (eight scripted scenarios per vertical; a scenario picker on the Inventory tab) and is read-only: every write control is off and the API answers 409. Live drives this workspace's engine (one per vertical) and adds an "Act as" picker (two administrators, three custodians, one member): the lab has no sign-in, so try the wrong person.
+The header has a **Mock / Live** toggle on every page, and the opening modal (MOCK or REAL) and the mode chip show the same mode. Mock reads tables generated from the engine (eight scripted scenarios per vertical; a scenario picker on the Inventory tab) and is read-only: every write control is off and the API answers 409. Live drives this workspace's engine (one per vertical) and adds an "Act as" picker (two administrators, three custodians, one member): the lab has no sign-in, so try the wrong person.
 
 ## Health, doctor and reset
 
