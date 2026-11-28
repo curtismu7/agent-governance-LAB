@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildStory } from '../src/story.js';
 import { DEFAULT_CAST, VERTICALS, unfilled } from '../src/cast.js';
-import { AVAILABILITY, BANNER, CLAIM_LABEL, CLAIMS, DISCREPANCIES, FIELD_SOURCES, FIELD_SOURCE_NAMES, LIMITS_TEXT, NOT_DEMONSTRATED, TALK_TRACK, WHY, WHY_TEXT } from '../src/data.js';
+import { AVAILABILITY, CLAIMS, DISCREPANCIES, FIELD_SOURCES, FIELD_SOURCE_NAMES, LIMITS_TEXT, NOT_DEMONSTRATED, TALK_TRACK, WHY, WHY_TEXT } from '../src/data.js';
 import { LIMITS } from '../src/engine.js';
 import { scanHosts, scanKeys } from '../src/safety.js';
 import { findCredentials } from '../src/credentials.js';
@@ -11,11 +11,6 @@ import { DIAGRAM_NAMES, buildDiagram, loadDiagram } from '../src/diagramData.js'
 import { validateDiagram } from '../src/diagramStudioValidate.js';
 
 const s = buildStory(DEFAULT_CAST, 'finance');
-
-test('both banners say SIMULATED, name their mode, carry the unverified label and the release', () => {
-  for (const m of ['mock', 'live']) { assert.match(BANNER[m], new RegExp(`^SIMULATED, ${m.toUpperCase()} mode`)); assert.ok(BANNER[m].includes(CLAIM_LABEL)); assert.ok(BANNER[m].includes('2026-11-02')); assert.match(BANNER[m], /UNVERIFIED on our tenant/); }
-  assert.match(BANNER.live, /loopback only, zero outbound network/);
-});
 
 test('every claim names its slide; the numbers are the deck\'s (13 sources, 12 delete, 7 quarantine (deck says nine, names seven), 46 findings, 5 levels) and the lab\'s are labelled the lab\'s', () => {
   for (const c of CLAIMS) assert.ok(Number.isInteger(c.slide) && c.claim.length > 40, c.id);

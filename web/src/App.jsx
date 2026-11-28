@@ -30,21 +30,21 @@ export const TABS = [
   { id: "diagram", label: "Diagram" },
   { id: "talk", label: "Talk track" },
 ];
-// The Real-or-mock modal replaced the long simulation banner. Its line is never blank and never claims one mode before it knows: until the mode is known it says
-// so, honestly. Mock and Live are both simulated (Live is the lab's own local engine acting on your proposals), so both are the MOCK word with their own line;
+// The Real-or-mock modal replaced the long simulation banner. It never claims a mode before the page knows it: while /api/info is in flight, or if it failed,
+// the modal gets mode={null} and renders nothing. Mock and Live are both simulated (Live is the lab's own local engine acting on your proposals), so both are the MOCK word with their own line;
 // Real (the "privilege" mode) is a read-only fetch of your PingOne Privilege console.
 const UNVERIFIED = "Every product claim is a Ping release claim, UNVERIFIED on our tenant (release 2026-11-02).";
 export const MODE_LINES = {
-  unknown: `Simulated; the mode (Mock, Live or Real) is not known yet. ${UNVERIFIED} Nothing here calls a real cloud, provider API, gateway or tenant.`,
   mock: `Everything on this page is simulated: tables from the lab's own governance engine, read-only; no cloud account, provider API, gateway or tenant is touched. ${UNVERIFIED}`,
   live: `Live is still simulated: the lab's own local engine acts on your proposals, approvals, syncs and gateway changes, loopback only, zero outbound network. ${UNVERIFIED}`,
   real: `Read-only against your live PingOne Privilege console: the inventory and the AgentCore gateway tab come from it, nothing is written to the tenant, and proposals, syncs, findings and the score are still the lab's own engine. ${UNVERIFIED}`,
 };
-// What the modal shows for a page mode (null until the mode is known). Live gets its own storage key so switching Mock to Live shows the modal again.
+// What the modal shows for a page mode (mode null = not known yet, nothing shown). Live gets its own storage key so switching Mock to Live shows the modal again.
 export const modalFor = (mode) => (mode === "privilege"
   ? { mode: "real", line: MODE_LINES.real, storageKey: "agov-mode" }
   : mode === "live" ? { mode: "mock", line: MODE_LINES.live, storageKey: "agov-live" }
-  : { mode: "mock", line: mode === "mock" ? MODE_LINES.mock : MODE_LINES.unknown, storageKey: "agov-mode" });
+  : mode === "mock" ? { mode: "mock", line: MODE_LINES.mock, storageKey: "agov-mode" }
+  : { mode: null, line: "", storageKey: "agov-mode" });
 const WRITE_TABS = ["inventory", "ownership", "sync", "gateway", "private"];
 
 const tabFromHash = () => { const h = window.location.hash.replace("#", ""); return TABS.some((t) => t.id === h) ? h : "inventory"; };
@@ -57,6 +57,7 @@ export default function App() {
   const [story, setStory] = useState(null);
   const [info, setInfo] = useState(null);
   const [mode, setModeState] = useState(null);
+  const [modeKnown, setModeKnown] = useState(false); // true once /api/info or a mode switch has answered; the modal shows nothing before that
   const [scenarioId, setScenarioId] = useState(null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState(tabFromHash());
@@ -70,7 +71,7 @@ export default function App() {
   const [fontStep, setFontStep] = useState(savedFont);
   const lab = useLab({ mode, vertical, scenario: scenarioId });
 
-  useEffect(() => { getJson("/api/info").then((i) => { setInfo(i); setModeState((m) => m || i.mode || i.source); }, () => setModeState((m) => m || "mock")); }, []);
+  useEffect(() => { getJson("/api/info").then((i) => { setInfo(i); setModeState((m) => m || i.mode || i.source); setModeKnown(true); }, () => setModeState((m) => m || "mock")); }, []);
   useEffect(() => {
     const root = document.documentElement;
     if (theme === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
@@ -100,7 +101,8 @@ export default function App() {
     const r = await postJson("/api/mode", { source: m === "real" ? "real" : "mock" });
     if (!r.ok) { setModeError(r.body?.detail || r.body?.error || `HTTP ${r.status}`); return; }
     setModeState(r.body?.mode || m);
-    setRealNote(r.body?.note === "real_without_privilege_settings" ? "Real opened as the local engine: the Privilege settings are missing or not usable." : null);
+    setModeKnown(true);
+    setRealNote(r.body?.note === "real_without_privilege_settings" ? "Real opened as Live, the lab's own simulated local engine (loopback only): the Privilege settings are missing or not usable, so nothing is read from a Privilege console." : null);
     setRealFetched(r.body?.fetchedAt || null);
     await lab.reload();
   };
@@ -137,8 +139,8 @@ export default function App() {
           <span className="shell-logo" aria-hidden="true">AG</span>
           <h1>Agent Governance LAB</h1>
           <span className={`shell-badge${mode && mode !== "mock" ? " shell-badge--real" : ""}`} data-testid="mode">
-            {mode === "privilege" ? "Real" : mode === "live" ? "Live" : mode === "mock" ? "Mock" : "..."}
-            <span className="sr-only">{mode === "privilege" ? " (live Privilege, read-only)" : mode === "live" ? " (local engine, loopback)" : mode === "mock" ? " (tables)" : ""}</span>
+            {mode === "privilege" ? "Real" : mode === "live" ? "Live (simulated)" : mode === "mock" ? "Mock" : "..."}
+            <span className="sr-only">{mode === "privilege" ? " (live Privilege, read-only)" : mode === "live" ? " (local engine, loopback only)" : mode === "mock" ? " (tables)" : ""}</span>
           </span>
         </span>
         <nav className="shell-nav" aria-label="Lab sections">
@@ -210,7 +212,7 @@ export default function App() {
           )}
         </div>
       </main>
-      <ModeModal mode={modal.mode} lines={{ mock: modal.line, real: modal.line }} storageKey={modal.storageKey} />
+      <ModeModal mode={modeKnown ? modal.mode : null} lines={{ mock: modal.line, real: modal.line }} storageKey={modal.storageKey} />
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={story?.talkTrack ?? []} />
       <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} sections={HELP_SECTIONS} docsUrl="https://github.com/curtismu7/agent-governance-LAB#readme" />
     </div>

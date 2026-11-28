@@ -29,7 +29,7 @@ describe("modalFor", () => {
     expect(modalFor("mock")).toEqual({ mode: "mock", line: MODE_LINES.mock, storageKey: "agov-mode" });
     expect(modalFor("live")).toEqual({ mode: "mock", line: MODE_LINES.live, storageKey: "agov-live" });
     expect(modalFor("privilege")).toEqual({ mode: "real", line: MODE_LINES.real, storageKey: "agov-mode" });
-    for (const unknown of [null, undefined, "", "nope"]) expect(modalFor(unknown)).toEqual({ mode: "mock", line: MODE_LINES.unknown, storageKey: "agov-mode" });
+    for (const unknown of [null, undefined, "", "nope"]) expect(modalFor(unknown)).toEqual({ mode: null, line: "", storageKey: "agov-mode" });
     for (const line of Object.values(MODE_LINES)) expect(line).toMatch(/Ping release claim, UNVERIFIED on our tenant \(release 2026-11-02\)/);
     expect(MODE_LINES.live).toMatch(/loopback only, zero outbound network/);
     expect(MODE_LINES.real).toMatch(/nothing is written to the tenant/);

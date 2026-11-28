@@ -1,18 +1,18 @@
 import { fillDeep, VERTICALS } from './cast.js';
-import { BANNER, CLAIMS, CLAIM_LABEL, DECK_NUMBERS_TEXT, DISCREPANCIES, AVAILABILITY, FIELD_SOURCES, FIELD_SOURCE_NAMES, INTRO, LIMITS_TEXT, NOT_DEMONSTRATED, PRESENTER_TALK, RELEASE, TALK_TRACK, TITLE, WHY } from './data.js';
+import { CLAIMS, CLAIM_LABEL, DECK_NUMBERS_TEXT, DISCREPANCIES, AVAILABILITY, FIELD_SOURCES, FIELD_SOURCE_NAMES, INTRO, LIMITS_TEXT, NOT_DEMONSTRATED, PRESENTER_TALK, RELEASE, TALK_TRACK, TITLE, WHY } from './data.js';
 import { SOURCES, SCOPES, OUS, TAG_KEYS, RECONFIGURE_FIELDS, MODELS, QUARANTINE_NAMED_BY_DECK, PRIVATE_NETWORK_SOURCES } from './catalog.js';
 import { DECK_NUMBERS, FINDINGS, LEVELS, SCORE_CAP, STALE_CREDENTIAL_DAYS } from './findings.js';
 import { CHECKS, GATEWAY_ACTIONS } from './gateway.js';
 import { AUDIT_MARGIN, LIMITS, PROPOSAL_KINDS, FAILURE_KINDS, SCANNER_KINDS } from './engine.js';
 import { scenarioList } from './scenarios.js';
 
-export const rawStory = () => ({ title: TITLE, intro: INTRO, banner: BANNER, claims: CLAIMS, talkTrack: TALK_TRACK, why: WHY, discrepancies: DISCREPANCIES, availability: AVAILABILITY });
+export const rawStory = () => ({ title: TITLE, intro: INTRO, claims: CLAIMS, talkTrack: TALK_TRACK, why: WHY, discrepancies: DISCREPANCIES, availability: AVAILABILITY });
 
 // The story with the cast filled in.
 export function buildStory(cast, vertical) {
   const s = fillDeep(rawStory(), cast);
   return {
-    title: s.title, intro: s.intro, release: RELEASE, claimLabel: CLAIM_LABEL, banner: s.banner, claims: s.claims, why: s.why, deckNumbers: { ...DECK_NUMBERS, text: DECK_NUMBERS_TEXT },
+    title: s.title, intro: s.intro, release: RELEASE, claimLabel: CLAIM_LABEL, claims: s.claims, why: s.why, deckNumbers: { ...DECK_NUMBERS, text: DECK_NUMBERS_TEXT },
     discrepancies: s.discrepancies, availability: s.availability, notDemonstrated: NOT_DEMONSTRATED,
     fieldSources: FIELD_SOURCES.map((f) => ({ ...f, sourceLabel: FIELD_SOURCE_NAMES[f.source] })), limitsText: LIMITS_TEXT, limits: { ...LIMITS, auditMargin: AUDIT_MARGIN },
     sources: SOURCES.map((x) => ({ ...x, quarantineNamedByDeck: QUARANTINE_NAMED_BY_DECK.includes(x.id) })), scopes: SCOPES, ous: OUS, privateNetworkSources: PRIVATE_NETWORK_SOURCES,

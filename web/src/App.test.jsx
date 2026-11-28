@@ -75,14 +75,14 @@ describe("shell", () => {
       expect((await screen.findAllByTestId("claim-tag", {}, T)).length).toBeGreaterThan(0);
     }
     await tab("Inventory");
+    await userEvent.click(screen.getByTestId("mode-modal-ok")); // the open modal owns the keyboard, so Got it first
     await userEvent.keyboard("p");
     expect(screen.getByTestId("presenter-say")).toBeInTheDocument();
     expect(screen.queryByTestId("banner")).toBeNull();
     expect(screen.getByTestId("presenter")).toHaveTextContent("Exit present");
-    for (const t of TABS.filter((x) => x.id !== "talk")) { await tab(t.label); expect(screen.getByTestId("presenter-say")).toBeInTheDocument(); }
+    for (const t of TABS.filter((x) => x.id !== "talk")) { await tab(t.label); expect(screen.getByTestId("presenter-say")).toBeInTheDocument(); expect((await screen.findAllByTestId("claim-tag", {}, T)).length).toBeGreaterThan(0); }
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByTestId("presenter-say")).toBeNull();
-    expect(MODE_LINES.unknown).toMatch(/UNVERIFIED/);
   });
 
   it("Got it closes the modal for the rest of the session, and a reload in the same session does not bring it back", async () => {
@@ -93,18 +93,47 @@ describe("shell", () => {
     expect(screen.queryByTestId("mode-modal")).toBeNull();
   });
 
-  it("before the mode is known the modal says so and never claims one mode, then settles on the Mock line", async () => {
+  it("before the mode is known the modal shows nothing (it never claims a mode), then settles on the Mock line", async () => {
     render(<App />);
-    expect(modal()).toHaveTextContent(MODE_LINES.unknown);
-    expect(modal()).toHaveAttribute("data-mode", "mock");
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
     await waitFor(() => expect(modal()).toHaveTextContent(MOCK_LINE), T);
+  });
+
+  it("when /api/info fails the modal stays away rather than claim Mock", async () => {
+    const f = globalThis.fetch;
+    globalThis.fetch = async (u, init) => (String(u).endsWith("/api/info") ? new Response("{}", { status: 500 }) : f(u, init));
+    try {
+      render(<App />);
+      await screen.findByTestId("scenarios", {}, T);
+      expect(screen.queryByTestId("mode-modal")).toBeNull();
+    } finally { globalThis.fetch = f; }
+  });
+
+  it("dismissing the Mock modal and switching in the page to Live shows the Live modal, once", async () => {
+    await mount();
+    await userEvent.click(screen.getByTestId("mode-modal-ok"));
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+    await userEvent.selectOptions(screen.getByTestId("mode-select"), "real");
+    await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE), T);
+    expect(modal()).toHaveAttribute("data-mode", "mock");
+    await userEvent.click(screen.getByTestId("mode-modal-ok"));
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+  });
+
+  it("Live says it is simulated in the header badge and says why Real opened as Live", async () => {
+    await mount();
+    await userEvent.selectOptions(screen.getByTestId("mode-select"), "real");
+    await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE), T);
+    expect(screen.getByTestId("mode")).toHaveTextContent(/^Live \(simulated\)/);
+    expect(screen.getByTestId("mode")).toHaveClass("shell-badge--real");
+    expect(screen.getByTestId("real-note")).toHaveTextContent(/Real opened as Live, the lab's own simulated local engine.*nothing is read from a Privilege console/);
   });
 
   it("the modal and the mode chip follow the toggle, in both directions, on every tab", async () => {
     await mount();
     for (const t of TABS) {
       await tab(t.label);
-      await userEvent.selectOptions(screen.getByTestId("mode-select"), "real"); await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE)); expect(modal()).toHaveAttribute("data-mode", "mock"); expect(screen.getByTestId("mode")).toHaveTextContent("Live (local engine, loopback)");
+      await userEvent.selectOptions(screen.getByTestId("mode-select"), "real"); await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE)); expect(modal()).toHaveAttribute("data-mode", "mock"); expect(screen.getByTestId("mode")).toHaveTextContent("Live (simulated) (local engine, loopback only)");
       await userEvent.selectOptions(screen.getByTestId("mode-select"), "mock"); await waitFor(() => expect(modal()).toHaveTextContent(MOCK_LINE)); expect(screen.getByTestId("mode")).toHaveTextContent("Mock (tables)");
     }
   });
@@ -116,7 +145,7 @@ describe("shell", () => {
     await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE), T);
     expect(seen.some((r) => r.url.endsWith("/api/mode") && r.body === JSON.stringify({ source: "real" }))).toBe(true);
     expect(seen.some((r) => r.url.includes("/api/state?"))).toBe(true);
-    expect(screen.getByTestId("mode")).toHaveTextContent("Live (local engine, loopback)");
+    expect(screen.getByTestId("mode")).toHaveTextContent("Live (simulated) (local engine, loopback only)");
     seen.length = 0;
     await userEvent.selectOptions(screen.getByTestId("mode-select"), "mock");
     await waitFor(() => expect(modal()).toHaveTextContent(MOCK_LINE), T);
