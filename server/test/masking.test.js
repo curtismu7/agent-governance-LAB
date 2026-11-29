@@ -101,7 +101,7 @@ test('maskDeep masks nested values, keeps ids, hashes and trace ids, does not mu
 
 test('the RESPONSE-time mask works on its own: a credential that reached the engine state with intake masking bypassed is still masked in every answer', async () => {
   const workspaces = createWorkspaces();
-  const e = workspaces.engine('bypass', 'finance', C);
+  const e = workspaces.engine('bypass', 'airlines', C);
   const names = ['github', 'plainIs', 'userinfo', 'authToken', 'ssn', 'email', 'card'];
   const agent = e.s.agents.get('ag-bedrock-01');
   names.forEach((n, i) => { agent.tags[`t${i}`] = `see ${SECRETS[n]}`; });

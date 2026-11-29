@@ -136,7 +136,7 @@ test('a finding on an agent found by the Workload Scanner carries the scanner lo
 });
 
 test('the seeded agents are synthetic: fake ids, .example hosts only, tokens all filled', () => {
-  const cast = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`castDomain${i + 1}`, `dom${i + 1}`]));
+  const cast = { castRecord: 'rec', ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`castDomain${i + 1}`, `dom${i + 1}`])) };
   const all = seedAgents(cast);
   assert.equal(all.length, 29); assert.equal(all.filter((a) => a.latent).length, 3);
   const text = JSON.stringify(all);

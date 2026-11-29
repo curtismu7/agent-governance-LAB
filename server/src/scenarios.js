@@ -73,7 +73,7 @@ export function scenarioList(c) {
         { say: `A wrong typed confirmation for the enforcing flip changes nothing.`, ...gw(A, 'gw-lab-01', { kind: 'set-enforcement', mode: 'ENFORCE', confirm: 'wrong name' }) },
         { say: `Typing the gateway name (${G1}) flips the policy engine to enforcing.`, ...gw(A, 'gw-lab-01', { kind: 'set-enforcement', mode: 'ENFORCE', confirm: G1 }) },
         { say: 'Close the bypass route on the public runtime: the before and after bypass diff shows who was only reachable around the gateway.', ...gw(A, 'gw-lab-01', { kind: 'close-bypass', runtime: 'rt-1' }) },
-        { say: 'Disable the payments tool target.', ...gw(A, 'gw-lab-01', { kind: 'set-target', target: 'tg-2', enabled: false }) },
+        { say: `Disable the ${c.castPayment}s tool target.`, ...gw(A, 'gw-lab-01', { kind: 'set-target', target: 'tg-2', enabled: false }) },
         { say: 'Switch the WAF from fail-open to fail-closed (typed confirmation).', ...gw(A, 'gw-lab-01', { kind: 'set-waf', mode: 'fail-closed', confirm: G1 }) },
         { say: 'Pin the gateway endpoint.', ...gw(A, 'gw-lab-01', { kind: 'pin-endpoint', endpoint: `https://gw1.${c.castHost}.example` }) },
         { say: 'End the batch job\'s session.', ...gw(A, 'gw-lab-01', { kind: 'end-session', session: 's-0002' }) },

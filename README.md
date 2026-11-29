@@ -23,7 +23,7 @@ What it shows:
 5. **AgentCore gateway.** Enable or disable a tool target, switch the WAF failure mode, close a bypass route (with a before and after bypass diff), pin an endpoint, end a session, flip log-only to enforcing behind a typed confirmation. A twelve-check scorecard. The nine newly added `modelAgentCoreAccountMetadata` fields.
 6. **Private network.** Tenant setting, connections (Enabled is fixed once added), a connector that only dials out, and findings that carry where the scanner runs.
 7. **Diagram.** ReactFlow, drawn from diagram-studio/1 data loaded by name: movable boxes, Simulate, speed, Reset (restores box positions). Three diagrams.
-8. **Talk track,** with a "Why it matters" entry (challenge, technical and business lines, marked as Ping claims). Also in `docs/talk-track.md`. Three vertical packs (finance, health, retail) change every name.
+8. **Talk track,** with a "Why it matters" entry (challenge, technical and business lines, marked as Ping claims). Also in `docs/talk-track.md`. Four vertical packs (airlines, finance, health, retail) change every name; the default is **AirGuard Airlines** (a fictional airline, `airlines`).
 
 ### What is lab-invented, lab reading, deck claim
 

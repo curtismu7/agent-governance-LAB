@@ -9,8 +9,8 @@ import { rawDiagram, DIAGRAM_NAMES } from '../src/diagramData.js';
 import { SOURCES, seedAgents } from '../src/catalog.js';
 import { scanHosts } from '../src/safety.js';
 
-test('there are three vertical packs, and every pack defines every token of every story text, diagram and resource name (a test fails on an undefined token)', () => {
-  assert.deepEqual(Object.keys(VERTICALS), ['finance', 'health', 'retail']);
+test('there are four vertical packs (airlines is the default), and every pack defines every token of every story text, diagram and resource name (a test fails on an undefined token)', () => {
+  assert.deepEqual(Object.keys(VERTICALS), ['finance', 'health', 'retail', 'airlines']);
   const text = JSON.stringify([rawStory(), DIAGRAM_NAMES.map((n) => rawDiagram(n)), SOURCES.map((x) => x.name)]) + JSON.stringify(seedAgents({}).length ? 'seeds-use-tokens' : '');
   const seeds = JSON.stringify(JSON.parse(JSON.stringify(seedAgents(Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`castDomain${i + 1}`, `{{castDomain${i + 1}}}`]))))));
   for (const cast of Object.values(VERTICALS)) assert.deepEqual(unfilled(seeds, cast), []);
@@ -22,11 +22,11 @@ test('there are three vertical packs, and every pack defines every token of ever
 test('an undefined token is reported and left visible, never replaced with something', () => {
   assert.deepEqual(unfilled('hello {{castBrand}} {{nope}} {{__proto__}} {{constructor}}', DEFAULT_CAST), ['nope', '__proto__', 'constructor']);
   assert.equal(fill('{{nope}} {{constructor}}', DEFAULT_CAST), '{{nope}} {{constructor}}');
-  assert.equal(fill('{{castBrand}}', DEFAULT_CAST), 'Fabrikam Bank');
+  assert.equal(fill('{{castBrand}}', DEFAULT_CAST), 'AirGuard Airlines');
 });
 
 test('fillDeep fills nested text and survives a deep structure', () => {
-  assert.deepEqual(fillDeep({ a: ['{{castHost}}', { b: '{{castBrand}}' }], n: 3 }, DEFAULT_CAST), { a: ['fabrikam', { b: 'Fabrikam Bank' }], n: 3 });
+  assert.deepEqual(fillDeep({ a: ['{{castHost}}', { b: '{{castBrand}}' }], n: 3 }, DEFAULT_CAST), { a: ['airguard', { b: 'AirGuard Airlines' }], n: 3 });
   let deep = { v: '{{castBrand}}' }; for (let i = 0; i < 50000; i++) deep = { d: deep };
   assert.doesNotThrow(() => fillDeep(deep, DEFAULT_CAST));
 });
@@ -46,8 +46,8 @@ test('the packs are synthetic: only .example hosts, no email, no real company', 
 });
 
 test('verticalFrom only accepts a known pack, including against object-key tricks', () => {
-  assert.equal(verticalFrom('health'), 'health');
-  for (const bad of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', undefined, null, 5, ['health'], {}, '']) assert.equal(verticalFrom(bad), 'finance');
+  assert.equal(verticalFrom('health'), 'health'); assert.equal(verticalFrom('finance'), 'finance'); assert.equal(verticalFrom('airlines'), 'airlines');
+  for (const bad of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', undefined, null, 5, ['health'], {}, '']) assert.equal(verticalFrom(bad), 'airlines');
 });
 
 test('customer.config.json: brand, host and the first custodian only; bad values are ignored', () => {

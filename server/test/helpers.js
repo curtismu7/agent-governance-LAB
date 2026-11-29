@@ -3,9 +3,9 @@ import { createApp, startHttpServer } from '../src/app.js';
 import { createHealth } from '../src/health.js';
 import { createWorkspaces } from '../src/workspaces.js';
 import { Engine } from '../src/engine.js';
-import { VERTICALS } from '../src/cast.js';
+import { DEFAULT_VERTICAL, VERTICALS } from '../src/cast.js';
 
-export const C = VERTICALS.finance;
+export const C = VERTICALS[DEFAULT_VERTICAL];
 export const newEngine = (cast = C) => new Engine(cast);
 
 export async function withServer(fn, { configFile = '/nonexistent/customer.config.json', workspaces = createWorkspaces(), webDist, env, proxyHosts } = {}) {
@@ -32,9 +32,9 @@ export function rawHttp(url, { method = 'GET', headers = {}, body } = {}) {
 }
 
 export const W = (id) => ({ 'x-workspace': id });
-export const live = (extra = {}) => ({ mode: 'live', vertical: 'finance', ...extra });
+export const live = (extra = {}) => ({ mode: 'live', vertical: DEFAULT_VERTICAL, ...extra });
 
-// People and agents the engine tests use (finance pack). K is the custodian of ag-bedrock-01 and ag-bedrock-02; K2 of ag-agentcore-01; K3 of ag-lex-02.
+// People and agents the engine tests use (the default pack). K is the custodian of ag-bedrock-01 and ag-bedrock-02; K2 of ag-agentcore-01; K3 of ag-lex-02.
 export const A = C.castAdmin; export const A2 = C.castAdmin2; export const K = C.castCustodian; export const K2 = C.castCustodian2; export const K3 = C.castCustodian3; export const O = C.castOutsider;
 export const codeOf = (fn) => { try { fn(); return null; } catch (e) { if (e.code) return e.code; throw e; } };
 export const prop = (e, who, agentId, kind, params = {}, extra = {}) => e.propose({ actor: who, agentId, kind, params, ...extra });
@@ -61,6 +61,6 @@ export const agentOf = (e, id) => e.snapshot().agents.find((a) => a.id === id);
 // HTTP-level helpers: one live write.
 export async function api(url, method, path, body, ws = 'default', headers = {}) {
   const f = method === 'PUT' ? put : post;
-  const r = await f(url, path, { mode: 'live', vertical: 'finance', ...body }, { 'x-workspace': ws, ...headers });
+  const r = await f(url, path, { mode: 'live', vertical: DEFAULT_VERTICAL, ...body }, { 'x-workspace': ws, ...headers });
   return { status: r.status, body: await r.json() };
 }

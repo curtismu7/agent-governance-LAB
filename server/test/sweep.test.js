@@ -13,7 +13,7 @@ import { validWorkspaceId } from '../src/workspaces.js';
 import { A, K, get, newEngine, post, put, rawHttp, withServer } from './helpers.js';
 import { SECRETS, NEEDLE } from './secrets.js';
 
-const live = (extra = {}) => ({ mode: 'live', vertical: 'finance', ...extra });
+const live = (extra = {}) => ({ mode: 'live', vertical: 'airlines', ...extra });
 const CLASS = {
   A: ['ctrlSoh', 'ctrlNul', 'ctrlNel', 'ctrlDel', 'ctrlIs', 'ctrlToken', 'ctrlBearer', 'ctrlSk', 'ctrlTab', 'ctrlTabIs'],
   B: ['spPassword', 'spPw', 'spToken', 'spSecret', 'spApiKey', 'spKeyIs', 'spPlus'],

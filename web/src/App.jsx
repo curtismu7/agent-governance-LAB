@@ -40,7 +40,7 @@ const savedTheme = () => { try { const t = window.localStorage.getItem("agov.the
 const savedFont = () => { try { const f = window.localStorage.getItem("agov.font"); return ["S", "M", "L"].includes(f) ? f : "M"; } catch { return "M"; } };
 
 export default function App() {
-  const [vertical, setVertical] = useState("finance");
+  const [vertical, setVertical] = useState("airlines");
   const [story, setStory] = useState(null);
   const [info, setInfo] = useState(null);
   const [mode, setModeState] = useState(null);
@@ -136,7 +136,7 @@ export default function App() {
         </nav>
         <TopMenu
           mode={{ value: mode === "live" ? "real" : "mock", onChange: setMode, realAvailable: true }}
-          vertical={{ value: vertical, onChange: setVertical, options: story ? story.verticals : ["finance"] }}
+          vertical={{ value: vertical, onChange: setVertical, options: story ? story.verticals : ["airlines"] }}
           theme={{ value: theme, onChange: setTheme }}
           fontSize={{ value: fontStep, onChange: setFontStep }}
           present={{ active: presenter, onToggle: () => setPresenter((v) => !v), label: "Presenter (P)" }}

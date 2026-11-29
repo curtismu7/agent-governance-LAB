@@ -31,10 +31,10 @@ test('every scripted step gives the result the story says, in every vertical, an
 });
 
 test('the Mock table agrees with the table\'s own refusals: the steps recorded are the steps run', () => {
-  const t = MOCK_TABLE.verticals.finance.scenarios.find((s) => s.id === 'approval');
+  const t = MOCK_TABLE.verticals.airlines.scenarios.find((s) => s.id === 'approval');
   assert.deepEqual(t.steps.map((s) => (s.ok ? 'ok' : s.code)), EXPECTED.approval);
   assert.equal(t.state.agents.find((a) => a.id === 'ag-bedrock-02').quarantined, true);
-  assert.equal(MOCK_TABLE.verticals.finance.scenarios.length, 8);
+  assert.equal(MOCK_TABLE.verticals.airlines.scenarios.length, 8);
 });
 
 test('docs/talk-track.md is exactly what the talk-track data generates (run `npm run talk-track`)', () => {
@@ -63,11 +63,11 @@ test('MOCK/LIVE PARITY: replaying every scenario through the HTTP API gives exac
   assert.deepEqual(Object.keys(HTTP).sort(), [...OP_NAMES].sort(), 'every op has an HTTP route');
   await withServer(async (url) => {
     let n = 0;
-    for (const sc of scenarioList(VERTICALS.finance)) {
+    for (const sc of scenarioList(VERTICALS.airlines)) {
       const ws = `parity-${n++}`;
       for (const st of sc.steps) { const [m, route, body] = HTTP[st.op]; const r = await api(url, m, route(st.params), body(st.params), ws); assert.equal(r.body.ok === true ? 'ok' : r.body.error, EXPECTED[sc.id][sc.steps.indexOf(st)], `${sc.id}: ${st.say}`); }
-      const live = (await json(await get(url, '/api/state?mode=live&vertical=finance', W(ws)))).state;
-      const mock = MOCK_TABLE.verticals.finance.scenarios.find((s) => s.id === sc.id).state;
+      const live = (await json(await get(url, '/api/state?mode=live&vertical=airlines', W(ws)))).state;
+      const mock = MOCK_TABLE.verticals.airlines.scenarios.find((s) => s.id === sc.id).state;
       assert.deepEqual(live, mock, sc.id);
     }
   });
