@@ -41,6 +41,18 @@ test('a fresh run with no vertical shows AirGuard Airlines; an unknown vertical 
   });
 });
 
+test('the page intro (shown above every tab) names the customer: AirGuard Airlines by default, each older pack its own brand', async () => {
+  await withServer(async (url) => {
+    const fresh = await json(await get(url, '/api/story'));
+    assert.match(fresh.intro, /nobody knows what they reach\. AirGuard Airlines has agents in AWS, Google, Azure and three SaaS platforms\. The claim/);
+    for (const [id, brand] of [['finance', 'Fabrikam Bank'], ['health', 'Contoso Health'], ['retail', 'Northwind Retail']]) {
+      const intro = (await json(await get(url, `/api/story?vertical=${id}`))).intro;
+      assert.ok(intro.includes(`${brand} has agents in AWS`), id);
+      assert.ok(!/AirGuard|\{\{/.test(intro), id);
+    }
+  });
+});
+
 test('the airline run leaves no other pack\'s brand, host, person or finance wording anywhere in what it renders', () => {
   const text = render(DEFAULT_CAST, 'airlines');
   assert.deepEqual(unfilled(text, DEFAULT_CAST), []);

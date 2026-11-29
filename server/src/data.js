@@ -3,7 +3,7 @@
 export const TITLE = 'Agent Governance LAB';
 export const RELEASE = '2026-11-02';
 export const CLAIM_LABEL = 'Ping release claim, UNVERIFIED on our tenant';
-export const INTRO = 'Agents created in cloud consoles sit outside identity processes: nobody inventoried them and nobody knows what they reach. The claim (AI Platform Agents, the Ping ID4AI Workforce H2 2026 deck, slide 45): a cross-cloud inventory across thirteen sources, a permission review of each agent\'s execution identity, a five-level risk score, a named custodian for every agent, approval before any custodian action runs, remediation, a sync that never confuses "gone" with "did not answer", and governance of the AgentCore gateway itself.';
+export const INTRO = 'Agents created in cloud consoles sit outside identity processes: nobody inventoried them and nobody knows what they reach. {{castBrand}} has agents in AWS, Google, Azure and three SaaS platforms. The claim (AI Platform Agents, the Ping ID4AI Workforce H2 2026 deck, slide 45): a cross-cloud inventory across thirteen sources, a permission review of each agent\'s execution identity, a five-level risk score, a named custodian for every agent, approval before any custodian action runs, remediation, a sync that never confuses "gone" with "did not answer", and governance of the AgentCore gateway itself.';
 
 export const BANNER = {
   mock: `SIMULATED, MOCK mode: tables generated from the lab's own governance engine and read-only. Every product claim is a ${CLAIM_LABEL} (release ${RELEASE}). No cloud account, provider API, gateway or tenant is touched. The inventory, findings, score and gateway shapes are the lab's own.`,
