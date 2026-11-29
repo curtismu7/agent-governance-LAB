@@ -16,13 +16,13 @@ test('health, info and story answer; the story fills every token for every verti
     assert.equal(h.schema, 'demo-health/1'); assert.equal(h.demo.id, 'agent-governance-lab');
     const info = await json(await get(url, '/api/info'));
     assert.deepEqual([info.simulated, info.unverified, info.release], [true, true, '2026-11-02']);
-    for (const v of ['finance', 'health', 'retail']) {
+    for (const v of ['finance', 'health', 'retail', 'airlines']) {
       const s = await json(await get(url, `/api/story?vertical=${v}`));
       assert.ok(!/\{\{/.test(JSON.stringify(s)), v);
       assert.equal(s.sources.length, 13); assert.equal(s.vertical, v); assert.equal(s.findings.length, 13);
       assert.deepEqual([s.deckNumbers.sources, s.deckNumbers.findings, s.deckNumbers.levels], [13, 46, 5]);
     }
-    assert.equal((await json(await get(url, '/api/story?vertical=__proto__'))).vertical, 'finance', 'an unknown vertical falls back, never errors');
+    assert.equal((await json(await get(url, '/api/story?vertical=__proto__'))).vertical, 'airlines', 'an unknown vertical falls back to the airline default, never errors');
   });
 });
 
@@ -53,8 +53,8 @@ test('rule 19: POST /api/mode takes exactly {source: mock|real}, holds the mode 
 
 test('the state: Mock gives a generated scenario, Live gives the workspace engine, both the same shape', async () => {
   await withServer(async (url) => {
-    const m = await json(await get(url, '/api/state?mode=mock&vertical=finance&scenario=partial-failure'));
-    const l = await json(await get(url, '/api/state?mode=live&vertical=finance'));
+    const m = await json(await get(url, '/api/state?mode=mock&vertical=airlines&scenario=partial-failure'));
+    const l = await json(await get(url, '/api/state?mode=live&vertical=airlines'));
     assert.equal(m.scenario.id, 'partial-failure'); assert.equal(m.scenarios.length, 8);
     assert.deepEqual(Object.keys(m.state).sort(), Object.keys(l.state).sort(), 'one shape for both');
     assert.equal(l.state.agents.length, 23);
@@ -62,7 +62,7 @@ test('the state: Mock gives a generated scenario, Live gives the workspace engin
     assert.equal((await get(url, '/api/state?mode=prod')).status, 400);
     assert.equal((await get(url, '/api/state')).status, 400);
     assert.equal((await get(url, '/api/state?mode=live', W('Bad Id'))).status, 400);
-    assert.equal(mockState(MOCK_TABLE, 'finance', 'discover').scenario.id, 'discover');
+    assert.equal(mockState(MOCK_TABLE, 'airlines', 'discover').scenario.id, 'discover');
   });
 });
 
@@ -75,7 +75,7 @@ const WRITES = [
 
 test('Mock is read-only: every write is refused with 409 and changes nothing', async () => {
   await withServer(async (url) => {
-    const calls = WRITES.map(([m, p, b]) => (m === 'put' ? put : post)(url, p, { mode: 'mock', vertical: 'finance', ...b }));
+    const calls = WRITES.map(([m, p, b]) => (m === 'put' ? put : post)(url, p, { mode: 'mock', vertical: 'airlines', ...b }));
     for (const r of await Promise.all(calls)) { assert.equal(r.status, 409); assert.equal((await r.json()).error, 'mock_is_read_only'); }
     const l = await json(await get(url, '/api/state?mode=live'));
     assert.deepEqual([l.state.proposals.length, l.state.audit.length, l.state.sync.runs.length], [0, 1, 1]);
@@ -84,7 +84,7 @@ test('Mock is read-only: every write is refused with 409 and changes nothing', a
 
 test('writes need a mode of mock or live, an object body, and only known top-level keys; the refusal never names the field', async () => {
   await withServer(async (url) => {
-    assert.equal((await post(url, '/api/sync', { vertical: 'finance' })).status, 400);
+    assert.equal((await post(url, '/api/sync', { vertical: 'airlines' })).status, 400);
     assert.equal((await post(url, '/api/sync', { mode: 'prod' })).status, 400);
     assert.equal((await post(url, '/api/sync', [1])).status, 400);
     const secret = ['gh', 'p_', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'].join('');
@@ -238,7 +238,7 @@ test('hostile ids in the path never crash or echo: odd proposal, item, connectio
   await withServer(async (url) => {
     for (const odd of ['__proto__', 'constructor', '%00', '%ff', 'a'.repeat(300), '../x']) {
       for (const [p, b] of [[`/api/proposals/${odd}/decision`, { decision: { actor: A, decision: 'approve' } }], [`/api/proposals/${odd}/execute`, { execute: { actor: A } }], [`/api/campaign/items/${odd}/decision`, { decision: { actor: A, decision: 'certify' } }], [`/api/gateways/${odd}/actions`, { action: { actor: A, kind: 'end-session', session: 's-1' } }]]) {
-        const r = await post(url, p, { mode: 'live', vertical: 'finance', ...b });
+        const r = await post(url, p, { mode: 'live', vertical: 'airlines', ...b });
         assert.ok([400, 404].includes(r.status), `${odd} ${p} ${r.status}`); assert.doesNotMatch(await r.text(), /node_modules|\bat \S+ \(file:/);
       }
       const c = await put(url, `/api/private-network/connections/${odd}`, { mode: 'live', connection: { actor: A, name: 'x' } }); assert.ok([400, 404].includes(c.status));
@@ -249,11 +249,11 @@ test('hostile ids in the path never crash or echo: odd proposal, item, connectio
 test('zero outbound network attempts across the whole API in both modes', async () => {
   await withServer(async (url) => {
     for (const mode of ['mock', 'live']) {
-      await get(url, `/api/state?mode=${mode}`); await post(url, '/api/sync', { mode, vertical: 'finance' });
+      await get(url, `/api/state?mode=${mode}`); await post(url, '/api/sync', { mode, vertical: 'airlines' });
     }
     await api(url, 'POST', '/api/sync', { sync: { failures: [{ source: 'lex', kind: 'error' }] } });
     await api(url, 'PUT', '/api/private-network/tenant', { tenant: { actor: A, enabled: true } });
-    await api(url, 'POST', '/api/gateways/gw-lab-01/actions', { action: { actor: A, kind: 'pin-endpoint', endpoint: 'https://gw1.fabrikam.example' } });
+    await api(url, 'POST', '/api/gateways/gw-lab-01/actions', { action: { actor: A, kind: 'pin-endpoint', endpoint: 'https://gw1.airguard.example' } });
     await api(url, 'POST', '/api/custodians/depart', { depart: { actor: A, person: K2, successor: C.castCustodian3 } });
   });
   assert.deepEqual(guard.attempts, []);

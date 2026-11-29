@@ -10,7 +10,7 @@ import { SOURCES } from '../src/catalog.js';
 import { DIAGRAM_NAMES, buildDiagram, loadDiagram } from '../src/diagramData.js';
 import { validateDiagram } from '../src/diagramStudioValidate.js';
 
-const s = buildStory(DEFAULT_CAST, 'finance');
+const s = buildStory(DEFAULT_CAST, 'airlines');
 
 test('both banners say SIMULATED, name their mode, carry the unverified label and the release', () => {
   for (const m of ['mock', 'live']) { assert.match(BANNER[m], new RegExp(`^SIMULATED, ${m.toUpperCase()} mode`)); assert.ok(BANNER[m].includes(CLAIM_LABEL)); assert.ok(BANNER[m].includes('2026-11-02')); assert.match(BANNER[m], /UNVERIFIED on our tenant/); }

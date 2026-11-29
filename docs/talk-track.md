@@ -8,11 +8,11 @@
 
 ## Start with the problem
 
-Agents created in cloud consoles sit outside identity processes: nobody inventoried them and nobody knows what they reach. Each over-privileged agent is a silent breach path that no current review covers. (Ping's challenge text, slide 45. Fabrikam Bank has agents in AWS, Google, Azure and three SaaS platforms.)
+Agents created in cloud consoles sit outside identity processes: nobody inventoried them and nobody knows what they reach. Each over-privileged agent is a silent breach path that no current review covers. (Ping's challenge text, slide 45. AirGuard Airlines has agents in AWS, Google, Azure and three SaaS platforms.)
 
 ## One inventory across thirteen sources
 
-The dashboard shows what was recently discovered, what needs action and a filter per platform. Open refunds-assistant: its identity, model, configuration, tools, knowledge bases, guardrails, credentials, bindings and sub-agents are all on one page. Agents from the Google Agent Registry carry their A2A agent cards, and AWS member accounts are onboarded by organizational unit.
+The dashboard shows what was recently discovered, what needs action and a filter per platform. Open reservations-assistant: its identity, model, configuration, tools, knowledge bases, guardrails, credentials, bindings and sub-agents are all on one page. Agents from the Google Agent Registry carry their A2A agent cards, and AWS member accounts are onboarded by organizational unit.
 
 ## Permission review and a risk score
 
@@ -20,7 +20,7 @@ Each agent's execution identity is read against its provider. The deck says Ping
 
 ## Every agent has a custodian, and every action is approved
 
-An orphaned agent is flagged. maya.chen proposes quarantining an agent. Nobody approves their own proposal and a custodian cannot approve at all: only a tenant administrator can. priya.nair approves, then it runs, and the audit log names who did each step. An administrator's own action runs immediately (the deck says only administrators act immediately), still audited with their name. Stale approvals are refused if the agent changed in between.
+An orphaned agent is flagged. emma.hartley proposes quarantining an agent. Nobody approves their own proposal and a custodian cannot approve at all: only a tenant administrator can. priya.nair approves, then it runs, and the audit log names who did each step. An administrator's own action runs immediately (the deck says only administrators act immediately), still audited with their name. Stale approvals are refused if the agent changed in between.
 
 ## Remediation that follows the source
 

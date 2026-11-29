@@ -110,9 +110,9 @@ test('pin an endpoint: https on a .example or .invalid host only, no path, port,
   for (const bad of ['http://a.example', 'https://a.example/path', 'https://a.example:8443', 'https://user@a.example', 'https://a.example/?x=1', 'https://a.example/#x', 'https://example.com', 'https://a.example.attacker.com', 'ftp://a.example', 'a.example', '', 5, null, `https://${'a'.repeat(200)}.example`, 'https://127.0.0.1', 'https://localhost', `https://${'deadbeef'.repeat(6)}.example`])
     assert.equal(code(e, { kind: 'pin-endpoint', endpoint: bad }), 'bad_endpoint', String(bad));
   assert.equal(gw(e).pinnedEndpoint, null);
-  const r = act(e, { kind: 'pin-endpoint', endpoint: 'https://gw1.fabrikam.example' });
-  assert.equal(r.pinnedEndpoint, 'https://gw1.fabrikam.example'); assert.equal(r.scorecard.after, r.scorecard.before + 1);
-  assert.equal(code(e, { kind: 'pin-endpoint', endpoint: 'https://gw1.fabrikam.example' }), 'already_in_state');
+  const r = act(e, { kind: 'pin-endpoint', endpoint: 'https://gw1.airguard.example' });
+  assert.equal(r.pinnedEndpoint, 'https://gw1.airguard.example'); assert.equal(r.scorecard.after, r.scorecard.before + 1);
+  assert.equal(code(e, { kind: 'pin-endpoint', endpoint: 'https://gw1.airguard.example' }), 'already_in_state');
   act(e, { kind: 'pin-endpoint', endpoint: 'https://other.invalid' }); assert.equal(gw(e).pinnedEndpoint, 'https://other.invalid');
 });
 
@@ -155,7 +155,7 @@ test('each gateway is independent: a change to one never moves the other', () =>
 
 test('every gateway change is audited with the actor, the gateway and the scorecard before and after, and shows an illustrative provider hop', () => {
   const e = newEngine(); e.trace = { traceId: 'a'.repeat(32), span: () => 'b'.repeat(16) };
-  act(e, { kind: 'pin-endpoint', endpoint: 'https://gw1.fabrikam.example' }, A2);
+  act(e, { kind: 'pin-endpoint', endpoint: 'https://gw1.airguard.example' }, A2);
   const a = e.snapshot().audit.at(-1);
   assert.deepEqual([a.kind, a.actor, a.gateway, a.scorecardAfter - a.scorecardBefore], ['gateway:pin-endpoint', A2, G1, 1]);
   assert.match(e.hops[0].request.url, /\.example\//); assert.match(e.hops[0].label, /never sent/);
