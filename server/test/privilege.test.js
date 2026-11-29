@@ -10,6 +10,7 @@ import { createPrivilegeClient, PRIV_LIMITS } from '../src/privilegeClient.js';
 import { mapApplications, mapGateways, refName, PRIVILEGE_SOURCE_ID } from '../src/privilegeMap.js';
 import { Engine } from '../src/engine.js';
 import { createApp } from '../src/app.js';
+import { allowedHosts } from '../src/netguard.js';
 import { startHttpServer } from '../src/app.js';
 import { C } from './helpers.js';
 
@@ -141,7 +142,9 @@ test('Real on the API: without the AGL_PRIV_* settings Real resolves to the loop
 });
 
 test('Real with usable AGL_PRIV_* settings loads the live inventory through the client (the local http server stands in for the console)', async () => {
+  const permitted = []; // what the netguard allows at the moment the console is being asked
   const server = http.createServer((req, res) => {
+    permitted.push(allowedHosts());
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify(req.url.includes('applications') ? { Applications: [appObj('live-agent-1', 'mcp', { authMode: 'none' })] } : req.url.includes('pacpolicys') ? { PacPolicys: [pacPolicy('live-agent-1', ['k1'])] } : { TagPolicys: [] }));
   });
@@ -155,6 +158,8 @@ test('Real with usable AGL_PRIV_* settings loads the live inventory through the 
     assert.equal(r.status, 200);
     assert.equal(body.mode, 'privilege');
     assert.ok(body.fetchedAt);
+    assert.ok(permitted.length >= 3 && permitted.every((p) => p.length === 1 && p[0] === '127.0.0.1'), 'the console host is permitted while the console is asked, and only it');
+    assert.deepEqual(allowedHosts(), [], 'and the door is shut again afterwards');
     const st = await (await fetch(`${url}api/state?mode=privilege&vertical=finance`)).json();
     assert.equal(st.mode, 'privilege');
     assert.equal(st.state.agents.length, 1);

@@ -142,6 +142,6 @@ No SE k8s build (deferred by the owner, 2026-10-31). Every product claim stays U
 Real (Privilege) mode reads the live **PingOne Privilege console REST API** — the tenant's
 Agentic Apps, their policies and the agent inventory — with the console's "For Developers"
 key/secret pair: `AGL_PRIV_CONSOLE_URL`, `AGL_PRIV_TENANT`, `AGL_PRIV_API_KEY`,
-`AGL_PRIV_API_SECRET` (+ optional `AGL_PRIV_CA`) in the shared settings file. The netguard's
-allowlist is exactly the console's one origin; the key and secret are write-only and redacted
+`AGL_PRIV_API_SECRET` (+ optional `AGL_PRIV_CA`) in the shared settings file. The netguard lets
+the console's one host through only while Real is being loaded (the fetch behind the Real switch) and shuts it again after it, so in Mock and in Live that host is blocked like every other (`consolegate.test.js`); the key and secret are write-only and redacted
 from every error.

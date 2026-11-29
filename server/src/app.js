@@ -19,6 +19,7 @@ import { maskDeep } from './mask.js';
 import { shelfInfo } from './shelfLink.js';
 import { privilegeConfig } from './privilegeConfig.js';
 import { createPrivilegeClient, fetchConsoleCert } from './privilegeClient.js';
+import { permitHost } from './netguard.js';
 import { mapApplications, mapGateways } from './privilegeMap.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -81,9 +82,14 @@ export function createApp({ health = createHealth(), configFile = CONFIG, worksp
         // The local console serves a self-signed chain whose root is pinned on first use (AGL_PRIV_CA names a PEM to trust
         // instead); either way the lab trusts exactly that chain for this origin and nothing else. A plain-http origin
         // (tests, loopback) needs no certificate.
-        const ca = cfg.ca || (new URL(cfg.origin).protocol === 'https:' ? await fetchConsoleCert(cfg.host, new URL(cfg.origin).port || 443) : null);
-        const client = createPrivilegeClient({ origin: cfg.origin, tenant: cfg.tenant, key: cfg.key, secret: cfg.secret, ca });
-        const raw = await client.fetchAll();
+        // The netguard door for the console host is open only for these two calls and shut again after them, whatever happens.
+        const release = permitHost(cfg.host);
+        let raw;
+        try {
+          const ca = cfg.ca || (new URL(cfg.origin).protocol === 'https:' ? await fetchConsoleCert(cfg.host, new URL(cfg.origin).port || 443) : null);
+          const client = createPrivilegeClient({ origin: cfg.origin, tenant: cfg.tenant, key: cfg.key, secret: cfg.secret, ca });
+          raw = await client.fetchAll();
+        } finally { release(); }
         privilegeWorld = { agents: mapApplications(raw), gateways: mapGateways(raw), fetchedAt: new Date().toISOString(), origin: cfg.origin };
       } catch (e) {
         return res.status(502).json({ error: 'console_unreachable', detail: e.detail || 'the Privilege console did not answer' });
