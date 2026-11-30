@@ -16,7 +16,7 @@ const HANDLES = [["t", Position.Top], ["b", Position.Bottom], ["l", Position.Lef
 
 function Box({ data }) {
   return (
-    <div className={`pat-node${data.passport ? " dk-open" : ""}`} data-kind={data.kind} data-on={data.on ? "true" : "false"} data-testid={`pat-node-${data.id}`}>
+    <div className={`pat-node${data.passport ? " dk-open" : ""}`} data-kind={data.kind} data-on={data.on || data.sel ? "true" : "false"} data-risk={data.risk?.length ? "true" : undefined} data-dim={data.dim ? "true" : undefined} data-testid={`pat-node-${data.id}`}>
       {HANDLES.map(([k, pos]) => (
         <span key={k}>
           <Handle id={`s-${k}`} type="source" position={pos} className="pat-handle" />
@@ -24,6 +24,8 @@ function Box({ data }) {
         </span>
       ))}
       {data.label}
+      {/* the agent graph's boxes carry short lines under the name (kind, source, score, the finding); the older diagrams have none */}
+      {!data.passport && data.sub?.length > 0 && <span className="pat-sub">{data.sub.map((t, i) => <span key={i} className="pat-sub__line">{t}</span>)}</span>}
       {data.passport && <Passport p={data.passport} />}
     </div>
   );
@@ -49,12 +51,17 @@ function sides(a, b) {
 
 function Canvas({ pattern, graph, positions, onMove, stepper, open, setOpen }) {
   const ref = useRef(null);
-  const fit = useMemo(() => (narrow() ? { padding: 0.1, minZoom: 0.8, maxZoom: 0.8, nodes: pattern.nodes.slice(0, 2).map((n) => ({ id: n.id })) } : FIT), [pattern]);
+  const fit = useMemo(() => {
+    if (narrow()) return { padding: 0.1, minZoom: 0.8, maxZoom: 0.8, nodes: pattern.nodes.slice(0, 2).map((n) => ({ id: n.id })) };
+    // A big picture (the agent graph) opens on its top rows at a size that can be read; the fit button in the controls shows all of it.
+    if (pattern.big) { const top = Math.min(...pattern.nodes.map((n) => n.y)); return { padding: 0.05, minZoom: 0.6, maxZoom: 0.9, nodes: pattern.nodes.filter((n) => n.y <= top + 900).map((n) => ({ id: n.id })) }; }
+    return FIT;
+  }, [pattern]);
   useFitOnResize(ref, fit);
   const active = stepper.step >= 0 ? pattern.steps[stepper.step] : null;
   const nodes = pattern.nodes.map((n) => ({
     id: n.id, type: "box", position: positions[n.id], draggable: true, zIndex: n.id === open ? 10 : undefined, // an expanded box sits above its neighbours
-    data: { id: n.id, label: n.label, kind: n.kind, on: !!active && (active.from === n.id || active.to === n.id), passport: n.id === open ? boxPassport(graph, n.id) : null },
+    data: { id: n.id, label: n.label, kind: n.kind, sub: n.sub, risk: n.risk, dim: n.dim, sel: n.sel, on: !!active && (active.from === n.id || active.to === n.id), passport: n.id === open ? boxPassport(graph, n.id) : null },
   }));
   const offs = labelOffsets(pattern.steps);
   const edges = pattern.steps.map((s, i) => {
@@ -65,13 +72,18 @@ function Canvas({ pattern, graph, positions, onMove, stepper, open, setOpen }) {
     return {
       id: `e${i}`, source: s.from, target: s.to, sourceHandle: `s-${a}`, targetHandle: `t-${b}`, type: "arrow",
       animated: now,
-      className: `pat-edge${now ? " pat-edge--now" : ""}${stepper.step >= 0 && !seen ? " pat-edge--dim" : ""}`,
+      className: `pat-edge${now ? " pat-edge--now" : ""}${s.risk?.length ? " pat-edge--risk" : ""}${s.dim ? " pat-edge--unk" : ""}${stepper.step >= 0 && !seen ? " pat-edge--dim" : ""}`,
       markerEnd: { type: MarkerType.ArrowClosed },
     };
   });
+  // Arrows the walkthrough does not walk (the agent graph's quiet reach arrows): drawn, never labelled on the canvas, listed in the box details.
+  (pattern.quiet || []).forEach((q, j) => {
+    const [a, b] = sides(positions[q.from], positions[q.to]);
+    edges.push({ id: `q${j}`, source: q.from, target: q.to, sourceHandle: `s-${a}`, targetHandle: `t-${b}`, type: "arrow", className: `pat-edge${q.risk?.length ? " pat-edge--risk" : ""}${q.dim ? " pat-edge--unk" : ""}${stepper.step >= 0 ? " pat-edge--dim" : ""}`, markerEnd: { type: MarkerType.ArrowClosed } });
+  });
   // One label per arrow, in a layer above the boxes. A reply along the same pair of boxes starts a little above or below its partner (labelOffsets).
   const labels = pattern.steps.map((s, i) => ({
-    id: `e${i}`, text: `${i + 1}. ${s.label}`, source: s.from, target: s.to, sourceHandle: edges[i].sourceHandle, targetHandle: edges[i].targetHandle,
+    id: `e${i}`, text: `${i + 1}. ${s.arrow ?? s.label}`, source: s.from, target: s.to, sourceHandle: edges[i].sourceHandle, targetHandle: edges[i].targetHandle,
     active: stepper.step === i, dim: stepper.step >= 0 && !(i <= stepper.step), prefer: offs[i],
   }));
   // What an expanded box can do: open the box at the far end of an arrow, close itself, and make a link that opens this page with the box expanded.
@@ -80,7 +92,7 @@ function Canvas({ pattern, graph, positions, onMove, stepper, open, setOpen }) {
     link: (id) => { const u = new URL(window.location.href); u.searchParams.set("box", id); return u.toString(); },
   }), [setOpen]);
   return (
-    <div ref={ref} className="pat-canvas" data-testid="pattern-canvas">
+    <div ref={ref} className={`pat-canvas${pattern.big ? " pat-canvas--tall" : ""}`} data-testid="pattern-canvas">
       <PassportActions.Provider value={actions}>
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={fit} nodesConnectable={false} minZoom={0.3}
           onNodeClick={(_, n) => setOpen((o) => (o === n.id ? null : n.id))} onPaneClick={() => setOpen(null)}
@@ -106,7 +118,7 @@ function Controls2({ stepper, onReset, caption }) {
             {STEP_TIME_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </label>
-        {!active ? <button type="button" className="primary" onClick={stepper.simulate} data-testid="simulate">Simulate</button> : (
+        {!active ? <button type="button" className="primary" onClick={stepper.simulate} disabled={total < 1} data-testid="simulate">Simulate</button> : (
           <>
             <button type="button" onClick={stepper.prev} disabled={!paused}>Prev</button>
             {paused ? <button type="button" onClick={stepper.resume}>Resume</button> : <button type="button" onClick={stepper.pause}>Pause</button>}
@@ -116,18 +128,22 @@ function Controls2({ stepper, onReset, caption }) {
         )}
         <button type="button" onClick={onReset} data-testid="pattern-reset">Reset positions and walkthrough</button>
       </div>
-      <p className="dstep__caption" aria-live="polite">{active ? <><strong>Step {step + 1} of {total}</strong>{caption ? ` : ${caption}` : ""}</> : `Simulate walks the ${total} arrows in order.`}</p>
+      <p className="dstep__caption" aria-live="polite">{active ? <><strong>Step {step + 1} of {total}</strong>{caption ? ` : ${caption}` : ""}</> : (total < 1 ? "Nothing to walk here." : `Simulate walks the ${total} arrows in order.`)}</p>
     </div>
   );
 }
 
-export default function PatternDiagram({ pattern, resetSignal = 0 }) {
+export default function PatternDiagram({ pattern, resetSignal = 0, onOpen = null, note = null }) {
   const initial = useMemo(() => Object.fromEntries(pattern.nodes.map((n) => [n.id, { x: n.x, y: n.y }])), [pattern]);
   const [positions, setPositions] = useState(initial);
   const stepper = useDiagramStepper(pattern.steps.length);
   // The pattern as a graph (boxes and arrows) for the box details; a box's kind is its group.
-  const graph = useMemo(() => ({ nodes: pattern.nodes.map((n) => ({ id: n.id, label: n.label, group: n.kind })), edges: pattern.steps.map((st, i) => ({ source: st.from, target: st.to, label: `${i + 1}. ${st.label}` })) }), [pattern]);
+  const graph = useMemo(() => ({
+    nodes: pattern.nodes.map((n) => ({ id: n.id, label: n.label, group: n.kind, ...(n.sub ? { sub: n.sub } : {}) })), groups: pattern.groups,
+    edges: [...pattern.steps.map((st, i) => ({ source: st.from, target: st.to, label: `${i + 1}. ${st.arrow ?? st.label}` })), ...(pattern.quiet || []).map((q) => ({ source: q.from, target: q.to, label: q.label || null }))],
+  }), [pattern]);
   const [open, setOpen] = useState(() => { const box = new URLSearchParams(window.location.search).get("box"); return box && pattern.nodes.some((n) => n.id === box) ? box : null; }); // a shared link's box
+  useEffect(() => { if (onOpen) onOpen(open); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const onMove = useCallback((id, p) => setPositions((cur) => ({ ...cur, [id]: { x: p.x, y: p.y } })), []);
   const step = stepper.step >= 0 ? pattern.steps[stepper.step] : null;
   // Reset restores box positions as well as the walkthrough and the view. The page-level Reset raises resetSignal.
@@ -137,7 +153,7 @@ export default function PatternDiagram({ pattern, resetSignal = 0 }) {
   return (
     <section className="pat" aria-label={pattern.title}>
       <h2 className="pat__title">{pattern.title} <ClaimTag /></h2>
-      <p className="head__intro">{pattern.intro}</p>
+      {pattern.intro ? <p className="head__intro">{pattern.intro}</p> : null}
       <Controls2 stepper={stepper} onReset={reset} caption={step ? step.label : ""} />
       {step && (
         <article className="panel" data-testid="pattern-now">
@@ -148,6 +164,7 @@ export default function PatternDiagram({ pattern, resetSignal = 0 }) {
       <ReactFlowProvider>
         <Canvas pattern={pattern} graph={graph} positions={positions} onMove={onMove} stepper={stepper} open={open} setOpen={setOpen} />
       </ReactFlowProvider>
+      {note}
       <p className="muted">Drag any box; drag the background to pan. Simulated; hosts are examples; Ping release claims UNVERIFIED on our tenant. Moved: {Object.keys(positions).filter((k) => positions[k].x !== initial[k].x || positions[k].y !== initial[k].y).length} box(es).</p>
     </section>
   );

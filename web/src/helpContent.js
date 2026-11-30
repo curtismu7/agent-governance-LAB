@@ -25,7 +25,7 @@ export const HELP_SECTIONS = [
   {
     heading: "How to use the page",
     body: [
-      "Tabs: Inventory (the dashboard and per-agent deep anatomy), Permission review (the five-level score), Ownership (propose, approve or deny, execute — plus remediation, succession and the certification campaign), Safe sync (inject failures, watch a partial run mark unseen agents unknown, never gone), AgentCore gateway (disable a target, flip the WAF mode, close a bypass route, flip log-only to enforcing behind a typed confirmation), Private network, Diagram, Talk track.",
+      "Tabs: Inventory (the dashboard and per-agent deep anatomy), Permission review (the five-level score), Agent graph (what each agent can reach across platforms, the risky patterns the review already scores, and an auditor trail for one agent: the lab's own illustration of an idea the deck describes, drawn from this lab's inventory), Ownership (propose, approve or deny, execute — plus remediation, succession and the certification campaign), Safe sync (inject failures, watch a partial run mark unseen agents unknown, never gone), AgentCore gateway (disable a target, flip the WAF mode, close a bypass route, flip log-only to enforcing behind a typed confirmation), Private network, Diagram, Talk track.",
       "Diagram boxes can be dragged; Reset in the header restores them. Presenter is the P key (Esc leaves). Vertical packs (airlines, finance, health, retail) change every name; the default is AirGuard Airlines."
     ]
   },
@@ -33,7 +33,7 @@ export const HELP_SECTIONS = [
     heading: "Honest limits",
     body: [
       "Everything about the agents, accounts, ids and audit format is synthetic. Masking of credential-looking text is a heuristic, not a guarantee: do not type a real credential.",
-      "Activity Collectors, Shadow AI Discovery, lifecycle management and access visualization are not modelled. State is per workspace and expires after an hour of idle time."
+      "Activity Collectors, Shadow AI Discovery and lifecycle management are not modelled, and the Agent graph is the lab's own illustration, not product behaviour. State is per workspace and expires after an hour of idle time."
     ]
   }
 ];

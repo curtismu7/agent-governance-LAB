@@ -21,6 +21,7 @@ import { privilegeConfig } from './privilegeConfig.js';
 import { createPrivilegeClient, fetchConsoleCert } from './privilegeClient.js';
 import { permitHost } from './netguard.js';
 import { mapApplications, mapGateways } from './privilegeMap.js';
+import { buildAgentGraph, VIEW_IDS } from './agentGraph.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIST = process.env.WEB_DIST || path.resolve(HERE, '../../web/dist');
@@ -49,7 +50,7 @@ export function createApp({ health = createHealth(), configFile = CONFIG, worksp
   const methodsOf = new Map();
   const known = (method, route) => methodsOf.set(route, [...(methodsOf.get(route) || []), method.toUpperCase()]);
 
-  for (const r of ['/story', '/diagram', '/info', '/state']) known('get', r);
+  for (const r of ['/story', '/diagram', '/info', '/state', '/agent-graph']) known('get', r);
   known('post', '/mode');
   api.get('/story', (req, res) => { noStore(res); res.json(buildStory(castFor(req), verticalOf(req))); });
   api.get('/diagram', (req, res) => { noStore(res); res.json(buildDiagram(castFor(req), DIAGRAM_NAMES.includes(req.query.name) ? req.query.name : DIAGRAM_NAMES[0])); });
@@ -100,14 +101,30 @@ export function createApp({ health = createHealth(), configFile = CONFIG, worksp
     return res.json({ ...modeView(), fetchedAt: privilegeWorld?.fetchedAt || null });
   });
 
-  api.get('/state', (req, res) => {
-    const id = ws(req, res); if (!id) return;
+  // The state a page reads, from the mode's source. Mock reads a table, Live the workspace's engine, Privilege the engine over the live tenant.
+  const loadState = (req, res) => {
+    const id = ws(req, res); if (!id) return null;
     noStore(res);
-    const mode = modeOf(req.query.mode); if (!mode) return res.status(400).json({ error: 'bad_mode', detail: 'mode must be mock, live or privilege' });
+    const mode = modeOf(req.query.mode); if (!mode) { res.status(400).json({ error: 'bad_mode', detail: 'mode must be mock, live or privilege' }); return null; }
     const vertical = verticalOf(req);
-    if (mode === 'mock') return res.json({ mode, vertical, workspace: id, ...mockState(table, vertical, req.query.scenario) });
-    if (mode === 'privilege') return res.json({ mode, vertical, workspace: id, state: privilegeState(id, workspaces, vertical, castFor(req), privilegeWorld) });
-    return res.json({ mode, vertical, workspace: id, state: liveState(id, workspaces, vertical, castFor(req)) });
+    if (mode === 'mock') return { id, mode, vertical, ...mockState(table, vertical, req.query.scenario) };
+    if (mode === 'privilege') return { id, mode, vertical, state: privilegeState(id, workspaces, vertical, castFor(req), privilegeWorld) };
+    return { id, mode, vertical, state: liveState(id, workspaces, vertical, castFor(req)) };
+  };
+  api.get('/state', (req, res) => {
+    const r = loadState(req, res); if (!r) return;
+    const { id, mode, vertical, ...rest } = r;
+    return res.json({ mode, vertical, workspace: id, ...rest });
+  });
+  // The cross-platform agent graph: a pure function of the same state the other tabs read (no second inventory). view = risky or one platform; agent = the
+  // one in focus (its trail, and its arrows to walk). A bad value is refused with a fixed message that never echoes it.
+  api.get('/agent-graph', (req, res) => {
+    const r = loadState(req, res); if (!r) return;
+    const { view = 'risky', agent } = req.query;
+    if (typeof view !== 'string' || !VIEW_IDS.includes(view)) return res.status(400).json({ error: 'bad_view', detail: `view must be one of ${VIEW_IDS.join(', ')}` });
+    if (agent !== undefined && (typeof agent !== 'string' || !/^[A-Za-z0-9._:-]{1,64}$/.test(agent))) return res.status(400).json({ error: 'bad_agent', detail: 'agent must be an agent id from the inventory' });
+    if (agent !== undefined && !(r.state?.agents ?? []).some((a) => a.id === agent)) return res.status(404).json({ error: 'unknown_agent', detail: 'no such agent in the inventory' });
+    return res.json({ mode: r.mode, vertical: r.vertical, workspace: r.id, ...buildAgentGraph(r.state, { view, agent: agent ?? null }) });
   });
 
   // Every write: Live only, strict top-level keys, one trace, hops, and the whole fresh state back. Refusals keep their honest HTTP status.

@@ -14,6 +14,8 @@ import { maskDeep } from './mask.js';
 import { modeFrom } from './config.js';
 import { DIAGRAM_NAMES, buildDiagram } from './diagramData.js';
 import { MOCK_TABLE } from './mockTable.js';
+import { buildAgentGraph, VIEW_IDS } from './agentGraph.js';
+import { validateDiagram } from './diagramStudioValidate.js';
 import { settingsPath } from './settings.js';
 
 export const settingsFile = (env = process.env) => (env.STANDALONE_ENV ? env.STANDALONE_ENV : settingsPath(env));
@@ -84,6 +86,14 @@ export async function runChecks({ env = process.env, table = MOCK_TABLE } = {}) 
   const story = buildStory(VERTICALS[DEFAULT_VERTICAL], DEFAULT_VERTICAL);
   add('masking', JSON.stringify(maskDeep(story)) === JSON.stringify(story) ? 'pass' : 'fail', 'the response mask leaves the story untouched (it only changes credential-shaped values)');
   add('diagrams', DIAGRAM_NAMES.every((n) => buildDiagram(VERTICALS[DEFAULT_VERTICAL], n).steps.length > 0) ? 'pass' : 'fail', `${DIAGRAM_NAMES.length} diagram-studio/1 diagrams load and validate`);
+
+  // The agent graph is built from the same state: every view of every vertical's fresh inventory must be a valid diagram-studio/1 document.
+  const badGraph = [];
+  for (const [vertical, cast] of Object.entries(VERTICALS)) {
+    const st = new Engine(cast).snapshot();
+    for (const view of VIEW_IDS) { const g = buildAgentGraph(st, { view }); if (g.doc && validateDiagram(g.doc).length) badGraph.push(`${vertical}/${view}`); }
+  }
+  add('agent-graph', badGraph.length ? 'fail' : 'pass', badGraph.length ? `agent graph views that are not valid diagram-studio/1: ${badGraph.join(', ')}` : `the agent graph validates as diagram-studio/1 in every view of ${Object.keys(VERTICALS).length} verticals (built from the inventory, no second source)`);
 
   const ng = await netguardSelfTest();
   add('netguard', ng.ok ? 'pass' : 'fail', ng.ok ? `blocked fetch, socket, socket-by-IP, dns lookup, dns resolve and udp to a non-loopback host (${ng.blocked}/6)` : ng.detail);

@@ -56,6 +56,15 @@
       ]
     },
     {
+      "id": "agent-graph",
+      "term": "Agent graph",
+      "definition": "The 2026-11-23 deck describes a cross-platform, normalized agent graph: visualize agent access, detect risky patterns and give auditors one trail of agents across the enterprise. The lab's Agent graph tab is its own illustration of that idea, built only from the lab's own inventory (custodian, agent, tools, knowledge bases, execution identity, the resources it can reach), highlighting the lab's existing findings (lab-invented layout, views and trail). The deck states no availability for the graph, and slide 21 of the earlier deck lists Access Visualization as Planned: the difference is shown, not resolved. No product behaviour is claimed. Ping release claim, UNVERIFIED on our tenant.",
+      "aliases": [
+        "access visualization",
+        "auditor trail"
+      ]
+    },
+    {
       "id": "custodian",
       "term": "Custodian",
       "definition": "A named human who is accountable for an agent. An orphaned agent has none and is flagged. Assignment at discovery from an owner hint is a lab reading (rule-based assignment is Roadmap, Q4 2026: no behaviour claimed). Ping release claim, UNVERIFIED on our tenant.",
@@ -135,6 +144,15 @@
       "use": "The AI Platform Agents release claims and the governance availability table.",
       "status": "read",
       "checked": "2026-10-31"
+    },
+    {
+      "id": "deck-2026-11-23",
+      "title": "Ping Agentic Privilege shared-demo deck, release 2026-11-23: the AI Platform Agents paragraph on discovering across platforms (the agent graph)",
+      "url": "https://example.invalid/ping-agentic-privilege-shared-demo-deck-2026-11-23",
+      "kind": "deck",
+      "use": "The one description of a cross-platform, normalized agent graph that the Agent graph tab illustrates (paraphrased, never copied). A Ping claim, UNVERIFIED on our tenant; the deck states no availability for it.",
+      "status": "read",
+      "checked": "2026-11-30"
     },
     {
       "id": "console-swagger",
@@ -269,6 +287,21 @@
       "story": "S08"
     },
     {
+      "id": "try-agent-graph",
+      "label": "See what every agent can reach, across platforms",
+      "description": "Open the Agent graph: the risky patterns the permission review already scores, highlighted on the arrow they are about (an unused write grant next to the read the agent uses, an agent with no custodian, a shared identity). Press Simulate, then pick one agent for its auditor trail. A lab-invented illustration of an idea the deck describes.",
+      "group": "try-it",
+      "action": {
+        "type": "route",
+        "href": "/#graph"
+      },
+      "terms": [
+        "agent-graph",
+        "finding-score",
+        "custodian"
+      ]
+    },
+    {
       "id": "try-self-approval",
       "label": "Approve your own proposal",
       "description": "Propose as a custodian and try to approve it yourself: refused. Another custodian cannot approve either; an administrator's own action runs immediately.",
@@ -339,7 +372,7 @@
     {
       "id": "concept-availability",
       "label": "What is GA, roadmap or planned (slide 21)",
-      "description": "Platform Agent Discovery, Activity Collectors and Agent Delegated Administration are GA; Shadow AI Discovery, Agent Lifecycle Management, Agent Classification, Custodian Management and Agent Events are Roadmap (Q4 2026); Access Visualization and Risk Scoring are Planned. The lab claims no behaviour for the roadmap items.",
+      "description": "Platform Agent Discovery, Activity Collectors and Agent Delegated Administration are GA; Shadow AI Discovery, Agent Lifecycle Management, Agent Classification, Custodian Management and Agent Events are Roadmap (Q4 2026); Access Visualization and Risk Scoring are Planned. The lab claims no behaviour for the roadmap items (its Agent graph tab is its own illustration of the graph the 2026-11-23 deck describes).",
       "group": "concept",
       "action": {
         "type": "route",
@@ -353,7 +386,7 @@
     {
       "id": "concept-diagram",
       "label": "Diagrams",
-      "description": "Three diagrams: the governance cycle; safe sync; and private-network discovery.",
+      "description": "Three diagrams: the governance cycle; safe sync; and private-network discovery. The Agent graph has its own tab.",
       "group": "concept",
       "action": {
         "type": "route",
