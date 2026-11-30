@@ -3,7 +3,7 @@
 export const TITLE = 'Agent Governance LAB';
 export const RELEASE = '2026-11-02';
 export const CLAIM_LABEL = 'Ping release claim, UNVERIFIED on our tenant';
-export const INTRO = 'Agents created in cloud consoles sit outside identity processes: nobody inventoried them and nobody knows what they reach. The claim (AI Platform Agents, the Ping ID4AI Workforce H2 2026 deck, slide 45): a cross-cloud inventory across thirteen sources, a permission review of each agent\'s execution identity, a five-level risk score, a named custodian for every agent, approval before any custodian action runs, remediation, a sync that never confuses "gone" with "did not answer", and governance of the AgentCore gateway itself.';
+export const INTRO = 'Agents created in cloud consoles sit outside identity processes: nobody inventoried them and nobody knows what they reach. {{castBrand}} has agents in AWS, Google, Azure and three SaaS platforms. The claim (AI Platform Agents, the Ping ID4AI Workforce H2 2026 deck, slide 45): a cross-cloud inventory across thirteen sources, a permission review of each agent\'s execution identity, a five-level risk score, a named custodian for every agent, approval before any custodian action runs, remediation, a sync that never confuses "gone" with "did not answer", and governance of the AgentCore gateway itself.';
 
 export const DECK_NUMBERS_TEXT = 'The deck\'s numbers: 13 sources, 46 findings, 5 levels (slide 45). The lab ships 13 sources, its own 13 illustrative findings and its own 5-level score.';
 

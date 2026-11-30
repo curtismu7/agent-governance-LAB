@@ -10,7 +10,7 @@ import { SOURCES } from '../src/catalog.js';
 import { DIAGRAM_NAMES, buildDiagram, loadDiagram } from '../src/diagramData.js';
 import { validateDiagram } from '../src/diagramStudioValidate.js';
 
-const s = buildStory(DEFAULT_CAST, 'finance');
+const s = buildStory(DEFAULT_CAST, 'airlines');
 
 test('every claim names its slide; the numbers are the deck\'s (13 sources, 12 delete, 7 quarantine (deck says nine, names seven), 46 findings, 5 levels) and the lab\'s are labelled the lab\'s', () => {
   for (const c of CLAIMS) assert.ok(Number.isInteger(c.slide) && c.claim.length > 40, c.id);

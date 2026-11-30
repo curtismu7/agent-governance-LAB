@@ -136,7 +136,7 @@ test('Real on the API: without the AGL_PRIV_* settings Real resolves to the loop
     assert.equal(body.mode, 'live', 'no settings: Real is the local engine');
     assert.equal(body.note, 'real_without_privilege_settings');
     assert.ok(body.realReason, 'the reason is carried');
-    const st = await (await fetch(`${url}api/state?mode=live&vertical=finance`)).json();
+    const st = await (await fetch(`${url}api/state?mode=live&vertical=airlines`)).json();
     assert.equal(st.mode, 'live');
   } finally { await new Promise((r) => server.close(r)); }
 });
@@ -160,14 +160,14 @@ test('Real with usable AGL_PRIV_* settings loads the live inventory through the 
     assert.ok(body.fetchedAt);
     assert.ok(permitted.length >= 3 && permitted.every((p) => p.length === 1 && p[0] === '127.0.0.1'), 'the console host is permitted while the console is asked, and only it');
     assert.deepEqual(allowedHosts(), [], 'and the door is shut again afterwards');
-    const st = await (await fetch(`${url}api/state?mode=privilege&vertical=finance`)).json();
+    const st = await (await fetch(`${url}api/state?mode=privilege&vertical=airlines`)).json();
     assert.equal(st.mode, 'privilege');
     assert.equal(st.state.agents.length, 1);
     assert.equal(st.state.agents[0].name, 'live-agent-1');
     assert.equal(st.state.sync.last.by, 'live Privilege (initial scan)');
     // and the write path runs the lab's own engine over the live data
     const agentId = st.state.agents[0].id;
-    const propose = await fetch(`${url}api/proposals`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'privilege', vertical: 'finance', proposal: { actor: C.castAdmin, agentId, kind: 'retag', params: { key: 'environment', value: 'staging' }, reason: 'move to staging' } }) });
+    const propose = await fetch(`${url}api/proposals`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'privilege', vertical: 'airlines', proposal: { actor: C.castAdmin, agentId, kind: 'retag', params: { key: 'environment', value: 'staging' }, reason: 'move to staging' } }) });
     const pb = await propose.json();
     assert.equal(pb.ok, true, `retag on a live record works (${pb.error || ''})`);
     assert.equal(pb.state.agents.find((a) => a.id === agentId).tags.environment, 'staging');

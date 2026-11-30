@@ -1,5 +1,5 @@
 // {{token}} templating for the story and catalog data. customer.config.json (optional, git-ignored) overrides brand, host and the first custodian.
-// Tokens are filled from one of three vertical packs. A test fails on any token a pack does not define.
+// Tokens are filled from one of four vertical packs (airlines is the default). A test fails on any token a pack does not define.
 // Every person, agent, account and host in a pack is synthetic: only .example hosts, no real company, tenant or account.
 import fs from 'node:fs';
 import { scanHosts } from './safety.js';
@@ -13,19 +13,28 @@ export const VERTICALS = {
     castBrand: 'Fabrikam Bank', castHost: 'fabrikam', castAdmin: 'priya.nair', castAdmin2: 'lee.park', castCustodian: 'maya.chen', castCustodian2: 'omar.reyes',
     castCustodian3: 'ines.duarte', castOutsider: 'sam.jones', castTeam: 'payments-platform',
     castDomain1: 'refunds', castDomain2: 'ledger', castDomain3: 'fraud', castDomain4: 'collections', castDomain5: 'treasury', castDomain6: 'onboarding',
+    castRecord: 'ledger', castPayment: 'payment',
   },
   health: {
     castBrand: 'Contoso Health', castHost: 'contoso', castAdmin: 'grace.liu', castAdmin2: 'kofi.mensah', castCustodian: 'lena.ortiz', castCustodian2: 'tariq.hassan',
     castCustodian3: 'maria.costa', castOutsider: 'noah.becker', castTeam: 'clinical-platform',
     castDomain1: 'intake', castDomain2: 'claims', castDomain3: 'triage', castDomain4: 'scheduling', castDomain5: 'pharmacy', castDomain6: 'referrals',
+    castRecord: 'chart', castPayment: 'claim',
   },
   retail: {
     castBrand: 'Northwind Retail', castHost: 'northwind', castAdmin: 'olu.adeyemi', castAdmin2: 'anna.berg', castCustodian: 'diego.ruiz', castCustodian2: 'hana.sato',
     castCustodian3: 'raj.patel', castOutsider: 'mia.kowalski', castTeam: 'commerce-platform',
     castDomain1: 'checkout', castDomain2: 'stock', castDomain3: 'returns', castDomain4: 'pricing', castDomain5: 'loyalty', castDomain6: 'delivery',
+    castRecord: 'inventory', castPayment: 'payment',
+  },
+  airlines: {
+    castBrand: 'AirGuard Airlines', castHost: 'airguard', castAdmin: 'priya.nair', castAdmin2: 'grace.okafor', castCustodian: 'emma.hartley', castCustodian2: 'noah.reyes',
+    castCustodian3: 'alice.chen', castOutsider: 'dave.okoro', castTeam: 'digital-platform',
+    castDomain1: 'reservations', castDomain2: 'loyalty', castDomain3: 'flight-ops', castDomain4: 'baggage', castDomain5: 'crew-scheduling', castDomain6: 'check-in',
+    castRecord: 'booking', castPayment: 'refund',
   },
 };
-export const DEFAULT_VERTICAL = 'finance';
+export const DEFAULT_VERTICAL = 'airlines';
 export const DEFAULT_CAST = VERTICALS[DEFAULT_VERTICAL];
 
 export const unfilled = (text, cast) => [...String(text).matchAll(TOKEN)].map((m) => m[1]).filter((k) => !Object.hasOwn(cast, k));

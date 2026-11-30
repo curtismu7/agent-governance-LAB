@@ -26,7 +26,7 @@ export const HELP_SECTIONS = [
     heading: "How to use the page",
     body: [
       "Tabs: Inventory (the dashboard and per-agent deep anatomy), Permission review (the five-level score), Ownership (propose, approve or deny, execute — plus remediation, succession and the certification campaign), Safe sync (inject failures, watch a partial run mark unseen agents unknown, never gone), AgentCore gateway (disable a target, flip the WAF mode, close a bypass route, flip log-only to enforcing behind a typed confirmation), Private network, Diagram, Talk track.",
-      "Diagram boxes can be dragged; Reset in the header restores them. Presenter is the P key (Esc leaves). Vertical packs (finance, health, retail) change every name."
+      "Diagram boxes can be dragged; Reset in the header restores them. Presenter is the P key (Esc leaves). Vertical packs (airlines, finance, health, retail) change every name; the default is AirGuard Airlines."
     ]
   },
   {

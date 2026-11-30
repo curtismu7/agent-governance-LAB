@@ -6,7 +6,7 @@ import { A, K, get, post, put, withServer } from './helpers.js';
 import { SECRETS, NEEDLE } from './secrets.js';
 
 const NEEDLES = Object.fromEntries(Object.entries(SECRETS).map(([k, v]) => [k, { raw: v, probe: NEEDLE[k] }]));
-const live = (extra = {}) => ({ mode: 'live', vertical: 'finance', ...extra });
+const live = (extra = {}) => ({ mode: 'live', vertical: 'airlines', ...extra });
 const e = encodeURIComponent;
 
 test('typing every credential shape into every field of every endpoint never echoes it', async () => {
@@ -110,7 +110,7 @@ test('F1 repro: percent-encoded and spaced shapes in reason, actor, agentId and 
   await withServer(async (url) => {
     for (const n of names) {
       const { raw, probe } = NEEDLES[n]; const W = { 'x-workspace': `rv-${n.toLowerCase()}`.slice(0, 30) };
-      const r = await post(url, '/api/proposals', live({ proposal: { actor: 'maya.chen', agentId: 'ag-bedrock-01', kind: 'quarantine', reason: raw } }), W);
+      const r = await post(url, '/api/proposals', live({ proposal: { actor: K, agentId: 'ag-bedrock-01', kind: 'quarantine', reason: raw } }), W);
       const body = await r.json(); assert.equal(r.status, 200, n);
       assert.ok(!JSON.stringify(body).includes(probe), `${n}: absent from the answer`);
       assert.ok(!JSON.stringify(body.state.proposals.at(-1).reason).includes(probe), `${n}: absent from state.proposals[-1].reason`);

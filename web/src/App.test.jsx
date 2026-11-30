@@ -12,7 +12,7 @@ import { setJsonView } from "./components/JsonPane";
 import { visible } from "./safeText";
 import { forgetWorkspace } from "./workspace";
 
-const C = VERTICALS.finance;
+const C = VERTICALS.airlines;
 let server; let base; const realFetch = globalThis.fetch; let seen = [];
 let gate = () => null; // a function (url) -> a promise to wait for before the request is sent, or null: the tests hold a request and release it deterministically
 let consumed = []; // urls whose response body the app has read
@@ -451,8 +451,8 @@ describe("AgentCore gateway", () => {
     await click("toggle-tg-2"); await waitFor(() => expect(screen.getByTestId("target-tg-2")).toHaveTextContent(/disabled/), T);
     setValue("endpoint", "https://example.com"); await click("pin");
     await waitFor(() => expect(screen.getByTestId("last-action")).toHaveTextContent(/refused \(bad_endpoint\)/), T);
-    setValue("endpoint", "https://gw1.fabrikam.example"); await click("pin");
-    await waitFor(() => expect(screen.getByTestId("pinned")).toHaveTextContent("https://gw1.fabrikam.example"), T);
+    setValue("endpoint", "https://gw1.airguard.example"); await click("pin");
+    await waitFor(() => expect(screen.getByTestId("pinned")).toHaveTextContent("https://gw1.airguard.example"), T);
     await click("end-s-0002"); await waitFor(() => expect(screen.queryByTestId("session-s-0002")).toBeNull(), T);
     await click("to-closed"); await waitFor(() => expect(screen.getByTestId("last-action")).toHaveTextContent(/refused \(confirmation_mismatch\)/), T);
     expect(screen.getByTestId("waf-mode")).toHaveTextContent("open");
@@ -535,7 +535,7 @@ describe("Diagram, talk track, Reset", () => {
     await mount(); await live();
     await proposeQuarantine("ag-bedrock-02", C.castCustodian);
     await waitFor(() => expect(screen.getByTestId("proposal-prop-0001")).toBeInTheDocument(), T);
-    const other = await realFetch(`${base}/api/proposals`, { method: "POST", headers: { "content-type": "application/json", origin: base, "x-workspace": "other-ws" }, body: JSON.stringify({ mode: "live", vertical: "finance", proposal: { actor: C.castAdmin, agentId: "ag-bedrock-01", kind: "quarantine" } }) });
+    const other = await realFetch(`${base}/api/proposals`, { method: "POST", headers: { "content-type": "application/json", origin: base, "x-workspace": "other-ws" }, body: JSON.stringify({ mode: "live", vertical: "airlines", proposal: { actor: C.castAdmin, agentId: "ag-bedrock-01", kind: "quarantine" } }) });
     expect(other.status).toBe(200);
     await click("reset");
     await waitFor(() => expect(screen.queryByTestId("proposal-prop-0001")).toBeNull(), T);

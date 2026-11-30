@@ -62,11 +62,11 @@ test('a workspace id that looks like a credential is refused, never echoed in th
     for (const id of [hex40, hex40.slice(0, 32), ['glpat', '-abcdefghijklmnop1234'].join(''), ['sk', '-abcdefghijklmnop1234'].join('')]) {
       const r = await get(url, '/api/state?mode=live', { 'x-workspace': id }); const t = await r.text();
       assert.equal(r.status, 400, id); assert.ok(!t.includes(id.slice(0, 20)), id);
-      const w = await post(url, '/api/sync', { mode: 'live', vertical: 'finance' }, { 'x-workspace': id });
+      const w = await post(url, '/api/sync', { mode: 'live', vertical: 'airlines' }, { 'x-workspace': id });
       assert.equal(w.status, 400); assert.ok(!(await w.text()).includes(id.slice(0, 20)));
     }
     for (const id of ['w-0123456789abcdef', 'default', 'ws-a', 'parity-0']) {
-      const r = await post(url, '/api/sync', { mode: 'live', vertical: 'finance' }, { 'x-workspace': id });
+      const r = await post(url, '/api/sync', { mode: 'live', vertical: 'airlines' }, { 'x-workspace': id });
       assert.equal(r.status, 200, id); const b = await r.json(); assert.equal(b.workspace, id); assert.equal(b.hops[0].request.headers['x-workspace'], id);
     }
   });
@@ -75,11 +75,11 @@ test('a workspace id that looks like a credential is refused, never echoed in th
 test('the cap on workspaces REFUSES a new one (429) and evicts nothing: a flood of made-up ids cannot push out another visitor\'s lab', async () => {
   const workspaces = createWorkspaces({ max: 3 });
   await withServer(async (url) => {
-    for (const id of ['one', 'two', 'three']) assert.equal((await post(url, '/api/sync', { mode: 'live', vertical: 'finance' }, { 'x-workspace': id })).status, 200);
-    const r = await post(url, '/api/sync', { mode: 'live', vertical: 'finance' }, { 'x-workspace': 'four' });
+    for (const id of ['one', 'two', 'three']) assert.equal((await post(url, '/api/sync', { mode: 'live', vertical: 'airlines' }, { 'x-workspace': id })).status, 200);
+    const r = await post(url, '/api/sync', { mode: 'live', vertical: 'airlines' }, { 'x-workspace': 'four' });
     assert.equal(r.status, 429); const j = await r.json(); assert.deepEqual(Object.keys(j).sort(), ['detail', 'error']); assert.equal(j.error, 'too_many_workspaces'); assert.match(j.detail, /too many workspaces are active; an idle one expires after an hour/); assert.ok(!j.detail.includes('four'), 'the refused id is not echoed');
-    assert.equal(workspaces.size(), 3); assert.ok(workspaces.peek('one', 'finance'), 'the oldest workspace is still there');
-    assert.equal((await post(url, '/api/sync', { mode: 'live', vertical: 'finance' }, { 'x-workspace': 'one' })).status, 200, 'an existing workspace keeps working');
+    assert.equal(workspaces.size(), 3); assert.ok(workspaces.peek('one', 'airlines'), 'the oldest workspace is still there');
+    assert.equal((await post(url, '/api/sync', { mode: 'live', vertical: 'airlines' }, { 'x-workspace': 'one' })).status, 200, 'an existing workspace keeps working');
     assert.equal(A.length > 0, true);
   }, { workspaces });
 });

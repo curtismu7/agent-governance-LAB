@@ -27,13 +27,13 @@ export function seedGateways(cast) {
     authorizer: { type: 'JWT', discoveryUrl: `https://idp.${cast.castHost}.example/.well-known/openid-configuration`, audiences: [`${name}-clients`] },
     engine: { id: `eng-lab-0${n}`, mode: 'LOG_ONLY', status: 'ACTIVE', policyCount: 4 },
     wafFailureMode: 'fail-open', rateLimit: 100, egress: 'private', contentChecks: true, kmsKey: `kms-lab-0${n}`, pinnedEndpoint: null,
-    targets: [{ id: 'tg-1', name: 'orders-tool', enabled: true, tools: 6 }, { id: 'tg-2', name: 'payments-tool', enabled: true, tools: 3 }, { id: 'tg-3', name: 'search-tool', enabled: true, tools: 2 }],
+    targets: [{ id: 'tg-1', name: 'orders-tool', enabled: true, tools: 6 }, { id: 'tg-2', name: `${cast.castPayment}s-tool`, enabled: true, tools: 3 }, { id: 'tg-3', name: 'search-tool', enabled: true, tools: 2 }],
     sessions: [{ id: 's-0001', principal: `role-lab-agentcore-0${n}` }, { id: 's-0002', principal: 'role-lab-batch-job' }, { id: 's-0003', principal: cast.castCustodian }],
     runtimes: [
       { id: 'rt-1', name: `${name}-runtime`, networkMode: 'PUBLIC', authorizer: 'IAM', jwtGatewayPin: false, resourcePolicy: 'direct-allowed', callers: [{ principal: `role-lab-agentcore-0${n}`, viaGateway: true, direct: true }, { principal: 'role-lab-batch-job', viaGateway: false, direct: true }] },
       { id: 'rt-2', name: `${name}-worker`, networkMode: 'VPC', authorizer: 'IAM', jwtGatewayPin: true, resourcePolicy: 'gateway-only', callers: [{ principal: `role-lab-agentcore-0${n}`, viaGateway: true, direct: false }] },
     ],
-    cedar: [{ principal: `role-lab-agentcore-0${n}`, target: 'tg-1', tools: ['lookup-order', 'list-orders'] }, { principal: '*', target: 'tg-3', tools: ['search'] }, { principal: 'role-lab-batch-job', target: 'tg-2', tools: ['post-payment'] }],
+    cedar: [{ principal: `role-lab-agentcore-0${n}`, target: 'tg-1', tools: ['lookup-order', 'list-orders'] }, { principal: '*', target: 'tg-3', tools: ['search'] }, { principal: 'role-lab-batch-job', target: 'tg-2', tools: [`post-${cast.castPayment}`] }],
     ...extra,
   });
   return [mk(1, `${cast.castDomain1}-gateway`, {}), mk(2, `${cast.castDomain2}-gateway`, { wafFailureMode: 'fail-closed', engine: { id: 'eng-lab-02', mode: 'ENFORCE', status: 'ACTIVE', policyCount: 6 }, pinnedEndpoint: `https://gw2.${cast.castHost}.example` })];

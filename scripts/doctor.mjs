@@ -24,8 +24,8 @@ try {
   const { server, url } = await startHttpServer({ port: 0, host: '127.0.0.1', app: createApp({ health }) });
   try {
     const base = url.replace(/\/$/, ''); const h = { 'content-type': 'application/json', origin: base, 'x-workspace': 'doctor' };
-    const post = async (p, b) => { const r = await fetch(base + p, { method: 'POST', headers: h, body: JSON.stringify({ mode: 'live', vertical: 'finance', ...b }) }); return { status: r.status, body: await r.json() }; };
-    const cast = (await (await fetch(`${base}/api/story?vertical=finance`)).json()).cast;
+    const post = async (p, b) => { const r = await fetch(base + p, { method: 'POST', headers: h, body: JSON.stringify({ mode: 'live', vertical: 'airlines', ...b }) }); return { status: r.status, body: await r.json() }; };
+    const cast = (await (await fetch(`${base}/api/story?vertical=airlines`)).json()).cast;
     const sync = await post('/api/sync', { sync: { failures: [{ source: 'vertexai', kind: 'timeout' }] } });
     const prop = await post('/api/proposals', { proposal: { actor: cast.castCustodian, agentId: 'ag-bedrock-02', kind: 'quarantine' } });
     const id = prop.body.result.proposalId;
