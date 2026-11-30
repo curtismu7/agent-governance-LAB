@@ -1,22 +1,31 @@
 // Runtime netguard. Mock and Live: zero real outbound (every non-loopback socket, DNS lookup, fetch and UDP send is refused and recorded).
-// Privilege (Real in the UI, owner rule 2026-11-14): setAllowedHosts([console host]) lets ONLY that name through (plus loopback,
-// which the server itself needs); everything else is still refused and recorded. Switching back to Mock or Live empties the list,
-// which closes the door. The Privilege client additionally pins each request to the configured origin (privilegeClient.js).
+// Privilege (Real in the UI, owner rule 2026-11-14): permitHost(console host) lets ONLY that name through (plus loopback, which the
+// server itself needs) and only until its release() is called; everything else is still refused and recorded. The server holds the
+// permit only while it talks to the console (app.js, POST /api/mode to Real), so in Mock and in Live the console host is refused and
+// recorded like any other. The Privilege client additionally pins each request to the configured origin (privilegeClient.js).
 import dns from 'node:dns';
 import net from 'node:net';
 import dgram from 'node:dgram';
 import { isLoopbackHost } from './safety.js';
 
 let active = null;
-const allowed = new Set(); // host names Privilege mode may reach, lower-case, no port
-const hostOk = (h) => isLoopbackHost(h) || allowed.has(String(h).toLowerCase().replace(/^\[|\]$/g, ''));
+const permits = new Map(); // host name (lower-case, no port) -> permits held; empty unless a Privilege call is in flight
+const keyOf = (h) => String(h).toLowerCase().replace(/^\[|\]$/g, '');
+const hostOk = (h) => isLoopbackHost(h) || (permits.get(keyOf(h)) || 0) > 0;
 
-// Replace the allowed outbound hosts (loopback is always allowed). Pass [] to close the door.
-export function setAllowedHosts(hosts = []) {
-  allowed.clear();
-  for (const h of hosts) if (typeof h === 'string' && h) allowed.add(h.toLowerCase().replace(/^\[|\]$/g, ''));
+// Allow one named host until the returned release() is called (loopback is always allowed). Permits are counted, so overlapping calls do not close each other's door.
+export function permitHost(host) {
+  const k = keyOf(host);
+  permits.set(k, (permits.get(k) || 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const n = (permits.get(k) || 1) - 1;
+    if (n <= 0) permits.delete(k); else permits.set(k, n);
+  };
 }
-export const allowedHosts = () => [...allowed];
+export const allowedHosts = () => [...permits.keys()];
 
 export function installNetguard() {
   if (active) return active;

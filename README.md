@@ -12,7 +12,7 @@ Catalog: D105
 
 **Mock mode (default).** Everything runs offline in one process and is read-only. Eight scripted scenarios (the first scan, a second scan that finds new agents and a new account, a custodian proposal with approval and its refusals, targeted fixes, a partial sync failure, governing the gateway, private-network discovery, succession with a certification campaign) were run through the lab's own engine, and the tables the pages show are generated from that run (`server/src/mockTable.json`; a doctor check and a test fail if it drifts, and another test replays every scenario through the HTTP API and compares). Every write is refused with 409.
 
-**Live mode (owner-run, still local).** The same engine acts on your own proposals, approvals, syncs and gateway changes. The provider world (what exists in the clouds), the inventory, the proposals, the audit log, the sync runs, the campaign, the private-network connections and the two gateways all hold real state in this process, per workspace. The banner says which mode you are in. Live never leaves loopback and never touches a cloud, a provider or a tenant.
+**Live mode (owner-run, still local).** The same engine acts on your own proposals, approvals, syncs and gateway changes. The provider world (what exists in the clouds), the inventory, the proposals, the audit log, the sync runs, the campaign, the private-network connections and the two gateways all hold real state in this process, per workspace. The mode modal says which mode you are in, and the header badge reads "Live (simulated)". Live never leaves loopback and never touches a cloud, a provider or a tenant.
 
 What it shows:
 
@@ -87,7 +87,7 @@ Other variables: `VITE_PORT` (Vite dev server, default 7301, `npm run dev -w web
 
 ## Mock and live modes
 
-The header has a **Mock / Live** toggle on every page, and the banner and the mode chip show the same mode. Mock reads tables generated from the engine (eight scripted scenarios per vertical; a scenario picker on the Inventory tab) and is read-only: every write control is off and the API answers 409. Live drives this workspace's engine (one per vertical) and adds an "Act as" picker (two administrators, three custodians, one member): the lab has no sign-in, so try the wrong person.
+The header has a **Mock / Live** toggle on every page, and the opening modal (MOCK or REAL) and the mode chip show the same mode. Mock reads tables generated from the engine (eight scripted scenarios per vertical; a scenario picker on the Inventory tab) and is read-only: every write control is off and the API answers 409. Live drives this workspace's engine (one per vertical) and adds an "Act as" picker (two administrators, three custodians, one member): the lab has no sign-in, so try the wrong person.
 
 ## Health, doctor and reset
 
@@ -96,7 +96,7 @@ npm run doctor   # 20 checks, including one real sync-propose-approve-execute cy
 npm run reset    # clears the default workspace (inventory, proposals, audit, sync runs, campaign, private network, gateways); the UI Reset also restores the diagram
 ```
 
-`GET /api/health` returns `demo-health/1`. **Honest status codes.** Every write answers with the whole fresh state and the raw hops. A refusal (self-approval, a custodian approving, an unsupported delete, a wrong typed confirmation, Enabled being fixed) is HTTP 400, 403, 404 or 409 with `ok: false` and an error code; there is no flag that turns refusals into 200. A known route called with the wrong method answers 405 with an `Allow` header (`POST /` too: `GET, HEAD`); an unknown API path, a non-GET method on an unknown path, or a missing file (`/assets/nope.js`, `/favicon.ico`, `/robots.txt`, `/foo.map`, `/sitemap.xml`, `/.env`) is a fixed JSON 404 that never echoes the path (the page is served only for GET and HEAD on paths with no dot in any segment; a dotfile is never served). Express's own HTML error page never appears. The page reads a refusal as data and shows it. A browser logs a non-2xx answer in its console, so deliberately triggering a refusal in the UI leaves a console line; nothing else does. The workspace id comes in `X-Workspace`; every hop carries a W3C `traceparent`, and every write answers with the raw hops, including the simulated provider calls. Presenter mode: press `P` (Esc leaves); the simulation banner stays. `npm run mock-table`, `npm run talk-track` and `npm run content-pack` regenerate the generated files. See `docs/safety.md`.
+`GET /api/health` returns `demo-health/1`. **Honest status codes.** Every write answers with the whole fresh state and the raw hops. A refusal (self-approval, a custodian approving, an unsupported delete, a wrong typed confirmation, Enabled being fixed) is HTTP 400, 403, 404 or 409 with `ok: false` and an error code; there is no flag that turns refusals into 200. A known route called with the wrong method answers 405 with an `Allow` header (`POST /` too: `GET, HEAD`); an unknown API path, a non-GET method on an unknown path, or a missing file (`/assets/nope.js`, `/favicon.ico`, `/robots.txt`, `/foo.map`, `/sitemap.xml`, `/.env`) is a fixed JSON 404 that never echoes the path (the page is served only for GET and HEAD on paths with no dot in any segment; a dotfile is never served). Express's own HTML error page never appears. The page reads a refusal as data and shows it. A browser logs a non-2xx answer in its console, so deliberately triggering a refusal in the UI leaves a console line; nothing else does. The workspace id comes in `X-Workspace`; every hop carries a W3C `traceparent`, and every write answers with the raw hops, including the simulated provider calls. Presenter mode: press `P` (Esc leaves); the mode modal comes up first on a new session, so press Got it before `P`. `npm run mock-table`, `npm run talk-track` and `npm run content-pack` regenerate the generated files. See `docs/safety.md`.
 
 ## Docker (optional)
 
@@ -142,6 +142,6 @@ No SE k8s build (deferred by the owner, 2026-10-31). Every product claim stays U
 Real (Privilege) mode reads the live **PingOne Privilege console REST API** — the tenant's
 Agentic Apps, their policies and the agent inventory — with the console's "For Developers"
 key/secret pair: `AGL_PRIV_CONSOLE_URL`, `AGL_PRIV_TENANT`, `AGL_PRIV_API_KEY`,
-`AGL_PRIV_API_SECRET` (+ optional `AGL_PRIV_CA`) in the shared settings file. The netguard's
-allowlist is exactly the console's one origin; the key and secret are write-only and redacted
+`AGL_PRIV_API_SECRET` (+ optional `AGL_PRIV_CA`) in the shared settings file. The netguard lets
+the console's one host through only while Real is being loaded (the fetch behind the Real switch) and shuts it again after it, so in Mock and in Live that host is blocked like every other (`consolegate.test.js`); the key and secret are write-only and redacted
 from every error.
