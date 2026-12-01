@@ -16,6 +16,7 @@ const C = VERTICALS.airlines;
 let server; let base; const realFetch = globalThis.fetch; let seen = [];
 let gate = () => null; // a function (url) -> a promise to wait for before the request is sent, or null: the tests hold a request and release it deterministically
 let consumed = []; // urls whose response body the app has read
+let transform = null; // (url, json) -> json: lets a test reshape one answer of the real server (the agent graph's empty, partial and hostile states)
 beforeAll(async () => {
   const health = createHealth({ runChecks: async () => [], intervalMs: 3_600_000 });
   ({ server, url: base } = await startHttpServer({ port: 0, host: "127.0.0.1", app: createApp({ health, configFile: "/nonexistent/customer.config.json" }) }));
@@ -24,14 +25,15 @@ beforeAll(async () => {
     const url = typeof u === "string" && u.startsWith("/") ? `${base}${u}` : u;
     seen.push({ url: String(url), body: typeof init.body === "string" ? init.body : "" });
     const g = gate(String(url), init); if (g) await g;
-    const res = await realFetch(url, { ...init, headers: { origin: base, ...(init.headers || {}) } });
+    let res = await realFetch(url, { ...init, headers: { origin: base, ...(init.headers || {}) } });
+    if (transform && String(url).includes("/api/agent-graph") && res.ok) { const body = transform(String(url), await res.json()); res = new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }); }
     const json = res.json.bind(res);
     res.json = async () => { const j = await json(); consumed.push(String(url)); return j; };
     return res;
   };
 });
 afterAll(async () => { globalThis.fetch = realFetch; await new Promise((r) => server.close(r)); });
-beforeEach(async () => { cleanup(); forgetWorkspace(); seen = []; gate = () => null; consumed = []; try { window.localStorage.clear(); window.sessionStorage.clear(); } catch { /* ignore */ } setJsonView("form"); window.location.hash = ""; // rule 19: the server holds the mode now, so every test starts from mock
+beforeEach(async () => { cleanup(); forgetWorkspace(); seen = []; gate = () => null; consumed = []; transform = null; try { window.localStorage.clear(); window.sessionStorage.clear(); } catch { /* ignore */ } setJsonView("form"); window.location.hash = ""; // rule 19: the server holds the mode now, so every test starts from mock
   await realFetch(`${base}/api/mode`, { method: "POST", headers: { "content-type": "application/json", origin: base }, body: JSON.stringify({ source: "mock" }) }); });
 
 const T = { timeout: 20000 };
@@ -590,4 +592,128 @@ describe("hostile text is shown inert", () => {
     expect(visible("a‮b\u0000c")).toBe("a\\u202eb\\u0000c");
     expect(visible("<img src=x onerror=alert(1)>")).toBe("<img src=x onerror=alert(1)>");
   });
+});
+
+describe("Agent graph", () => {
+  const graph = async () => { await mount(); await tab("Agent graph"); await screen.findByTestId("graph-panel", {}, T); await screen.findByTestId("pattern-canvas", {}, T); };
+
+  it("opens on the risky patterns, drawn from the lab's own inventory, labelled as a Ping claim and as lab-invented", async () => {
+    await graph();
+    expect(screen.getByTestId("graph-intro")).toHaveTextContent(/lab's own illustration/);
+    expect(screen.getByTestId("graph-intro")).toHaveTextContent(/no second source of truth/);
+    expect(screen.getByTestId("graph-intro")).toHaveTextContent(/UNVERIFIED/);
+    expect(screen.getByTestId("graph-intro")).toHaveTextContent(/lab-invented illustration/);
+    expect(screen.getByTestId("graph-view-risky")).toHaveAttribute("aria-pressed", "true");
+    for (const v of ["aws", "gcp", "azure", "saas"]) expect(screen.getByTestId(`graph-view-${v}`)).toBeInTheDocument();
+    expect(screen.getByTestId("graph-summary")).toHaveTextContent(/Drawn: 10 of 10 agents in this view/);
+    expect(screen.getByRole("heading", { name: /Agent graph: risky patterns/ })).toBeInTheDocument();
+    expect(screen.getByTestId("graph-highlights")).toHaveTextContent(/LF-03 Over-privileged identity/);
+    expect(screen.getByTestId("graph-highlights")).toHaveTextContent(/LF-09 Orphaned agent/);
+    expect(screen.getByTestId("graph-legend")).toHaveTextContent(/LF-12/);
+    expect(screen.getByTestId("pattern-step-bar")).toHaveTextContent(/Simulate walks the 12 arrows/);
+  }, 60000);
+
+  it("Simulate walks the highlighted arrows and names the finding; Reset twice stops the walk and leaves no box moved (dragging a box is proved in the real-browser run: jsdom cannot drag)", async () => {
+    await graph();
+    await click("simulate");
+    await waitFor(() => expect(screen.getByTestId("pattern-now")).toHaveTextContent(/Step 1:.*LF-01 Administrative privilege/), T);
+    expect(screen.getByTestId("speed")).toBeInTheDocument();
+    await click("pattern-reset"); await waitFor(() => expect(screen.queryByTestId("pattern-now")).toBeNull(), T);
+    await click("pattern-reset"); await click("reset");
+    expect(await screen.findByText(/Moved: 0 box/, {}, T)).toBeInTheDocument();
+  }, 60000);
+
+  it("speed is real: at 0.8s the walk reaches step 2 within two seconds (the default 2.5s could not); a box click opens its details; the pickers work from the keyboard", async () => {
+    await graph();
+    await userEvent.selectOptions(screen.getByTestId("speed"), "800");
+    await click("simulate");
+    await waitFor(() => expect(screen.getByTestId("pattern-step-bar")).toHaveTextContent(/Step 2 of 12/), { timeout: 2000 });
+    await click("pattern-reset");
+    const box = screen.getAllByText("flight-ops-scorer").map((e) => e.closest(".react-flow__node")).find(Boolean);
+    fireEvent.click(box); // a plain click event: userEvent would also start the d3 pointer handler, which jsdom cannot run
+    await waitFor(() => expect(document.querySelector(".dk-open")).not.toBeNull(), T);
+    expect(await screen.findByTestId("graph-open", {}, T)).toHaveTextContent(/flight-ops-scorer/);
+    await userEvent.click(screen.getByTestId("graph-open-trail"));
+    expect(await screen.findByTestId("trail", {}, T)).toHaveTextContent(/flight-ops-scorer/);
+    screen.getByTestId("graph-view-aws").focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Agent graph: AWS/ })).toBeInTheDocument(), T);
+    screen.getByTestId("graph-agent").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(screen.getByTestId("graph-agent"));
+  }, 60000);
+
+  it("a platform view and an agent pick change the picture and open the auditor trail (owner, reach, findings, log)", async () => {
+    await graph();
+    await click("graph-view-aws");
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Agent graph: AWS/ })).toBeInTheDocument(), T);
+    await pick("graph-agent", "ag-bedrockflow-01");
+    const trail = await screen.findByTestId("trail", {}, T);
+    expect(within(trail).getByTestId("trail-name")).toHaveTextContent("loyalty-pipeline");
+    expect(within(trail).getByTestId("trail-owner")).toHaveTextContent(C.castCustodian3);
+    expect(within(trail).getByTestId("trail-reach")).toHaveTextContent(/write \(unused\)/);
+    expect(within(trail).getByTestId("trail-findings")).toHaveTextContent(/LF-03/);
+    expect(within(trail).getByTestId("trail-log-empty")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("pattern-step-bar")).toHaveTextContent(/Simulate walks the \d+ arrows/), T);
+    await pick("graph-agent", "ag-lex-01");
+    await waitFor(() => expect(screen.getByTestId("trail-owner")).toHaveTextContent(/no custodian/), T);
+  }, 60000);
+
+  it("Live: what a custodian proposes and an administrator approves shows in the agent's trail, refusals included", async () => {
+    await mount(); await live();
+    await proposeQuarantine("ag-bedrock-01", C.castCustodian);
+    await waitFor(() => expect(screen.getByTestId("proposal-prop-0001")).toBeInTheDocument(), T);
+    await tab("Agent graph"); await screen.findByTestId("graph-panel", {}, T);
+    await pick("graph-agent", "ag-bedrock-01");
+    const log = await screen.findByTestId("trail-log", {}, T);
+    expect(log).toHaveTextContent(/proposal\.created/); expect(log).toHaveTextContent(C.castCustodian);
+  }, 90000);
+
+  it("an empty inventory says no scan yet; nothing is drawn and nothing crashes", async () => {
+    transform = (_u, j) => ({ ...j, empty: true, diagram: null, doc: null, highlights: [], trail: null, agents: [], views: [{ id: "risky", label: "Risky patterns", agents: 0 }], summary: { agents: 0, drawn: 0, nodes: 0, edges: 0, highlighted: 0, walked: 0, unknown: 0, omitted: 0, poolSize: 0 } });
+    await mount(); await tab("Agent graph");
+    expect(await screen.findByTestId("graph-empty", {}, T)).toHaveTextContent(/No scan yet/);
+    expect(screen.queryByTestId("pattern-canvas")).toBeNull();
+    expect(screen.getByTestId("graph-agent")).toBeDisabled();
+  }, 60000);
+
+  it("partial sync: unknown agents stay drawn and dimmed, with words, and the page says unknown is not gone", async () => {
+    transform = (_u, j) => {
+      const nodes = j.diagram.nodes.map((n, i) => (n.type === "agent" && !n.ghost && i % 2 === 0 ? { ...n, dim: true, sub: [...n.sub, "unknown: the provider did not answer"] } : n));
+      return { ...j, diagram: { ...j.diagram, nodes }, summary: { ...j.summary, unknown: 3 } };
+    };
+    await graph();
+    expect(screen.getByTestId("graph-partial")).toHaveTextContent(/Unknown is not gone/);
+    expect(document.querySelectorAll('.pat-node[data-dim="true"]').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/unknown: the provider did not answer/).length).toBeGreaterThan(0);
+  }, 60000);
+
+  it("long and hostile names render as inert text, and a failed load says so and leaves the rest of the page working", async () => {
+    transform = (_u, j) => {
+      const nodes = j.diagram.nodes.map((n, i) => (i === 5 ? { ...n, label: "<img src=x onerror=alert(1)>", sub: ["Agent", `x${"y".repeat(300)}`] } : n));
+      return { ...j, diagram: { ...j.diagram, nodes } };
+    };
+    await graph();
+    expect(screen.getByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
+    expect(document.querySelector(".pat-canvas img")).toBeNull();
+    cleanup(); transform = null; window.location.hash = "#inventory";
+    await mount();
+    gate = (u) => (u.includes("/api/agent-graph") ? Promise.reject(new Error("down")) : null);
+    await tab("Agent graph");
+    expect(await screen.findByTestId("graph-error", {}, T)).toHaveTextContent(/Could not load the graph/);
+    await tab("Inventory"); expect(screen.getByTestId("tile-live")).toBeInTheDocument();
+  }, 60000);
+
+  it("a late answer for a view the visitor has left is dropped", async () => {
+    await graph();
+    let release; const held = new Promise((r) => { release = r; });
+    gate = (u) => (u.includes("view=aws") ? held : null);
+    await click("graph-view-aws"); await click("graph-view-gcp");
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Agent graph: Google/ })).toBeInTheDocument(), T);
+    release();
+    await waitFor(() => expect(consumed.some((u) => u.includes("view=aws"))).toBe(true), T);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(screen.getByRole("heading", { name: /Agent graph: Google/ })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Agent graph: AWS/ })).toBeNull();
+  }, 60000);
 });

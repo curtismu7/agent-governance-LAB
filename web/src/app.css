@@ -54,7 +54,7 @@ textarea { width: 100%; display: block; font-family: var(--font-mono); font-size
 .form { display: grid; gap: 2px; }
 .fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 10px 0; padding: 6px 10px; }
 .fieldset legend { font-weight: 700; padding: 0 6px; }
-.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 600; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; }
 .tag[data-state="ok"] { border-color: var(--status-ok); color: var(--status-ok); }
 .tag[data-state="warn"] { border-color: var(--status-warn); color: var(--status-warn); }
 .tag[data-state="bad"] { border-color: var(--danger-text); color: var(--danger-text); }
@@ -104,12 +104,23 @@ summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 /* Arrow labels are drawn by the diagram kit (diagram-kit/): the walked arrow's label keeps this page's focus colour. An expanded box (the kit's .dk-open) is wider and its details read left to right. */
 .pat-canvas { --dk-active: var(--focus); --dk-active-text: var(--status-info); }
 .pat-node.dk-open { min-width: 18rem; max-width: 22rem; text-align: left; font-weight: 400; }
+/* Agent graph boxes: a name and short lines under it. Words carry the meaning (the lines name the kind and the finding); colour and line style only back them up. */
+.pat-node { overflow-wrap: anywhere; }
+.pat-sub { display: grid; gap: 2px; margin-top: 4px; font-weight: 400; font-size: 13px; line-height: 1.3; }
+.pat-sub__line:first-child { font-weight: 700; letter-spacing: 0.02em; }
+.pat-node[data-kind="ident"] { background: var(--box-grey); }
+.pat-node[data-risk="true"] { border: 3px solid var(--status-warn); }
+.pat-node[data-dim="true"] { opacity: 0.75; border-style: dashed; }
 .pat-handle { opacity: 0; pointer-events: none; }
 .pat-edge path { stroke: var(--muted); stroke-width: 1.8; }
+.pat-edge--risk path { stroke: var(--status-warn); stroke-width: 3; }
+.pat-edge--unk path { stroke-dasharray: 6 4; }
+.pat-edge--unk { opacity: 0.6; }
 .pat-edge--now path { stroke: var(--focus); stroke-width: 3.4; }
 .pat-edge--dim { opacity: 0.35; }
 @media (max-width: 900px) { .pat-canvas { height: 520px; } }
-@media (max-width: 600px) { .pat-node { font-size: 15px; } .pat-canvas { height: 560px; } .panel { padding: 10px; } }
+.pat-canvas.pat-canvas--tall { height: 760px; }
+@media (max-width: 600px) { .pat-node { font-size: 15px; } .pat-canvas { height: 560px; } .pat-canvas.pat-canvas--tall { height: 640px; } .panel { padding: 10px; } }
 
 .last { margin-top: 12px; }
 .tag { margin: 2px 4px 2px 0; }

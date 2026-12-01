@@ -18,6 +18,10 @@ The dashboard shows what was recently discovered, what needs action and a filter
 
 Each agent's execution identity is read against its provider. The deck says Ping builds a five-level score from 46 findings; the lab ships 13 of its own and says so. Notice the deck itself lists Risk Scoring as Planned on slide 21: we show the score, tag it, and do not pretend to resolve that.
 
+## See what every agent can reach, across platforms
+
+Open the Agent graph. It is drawn from the same inventory, so there is nothing new to keep in step: custodian, agent, tools, the identity it runs as, and what that identity can reach, one box shape for all thirteen sources. The default view is the risky patterns the review already scores. Find loyalty-pipeline: its identity can read and write the same store, and nothing it calls uses the write, so the arrow says write (unused). Find an agent with no custodian: nobody owns it. Press Simulate to walk the highlighted arrows by score, then pick one agent for the auditor trail: its owner, what it reaches, what the review found, and every log entry the lab holds for it. The deck describes this idea (a Ping claim, UNVERIFIED on our tenant) and states no availability for it; the graph, its layout and its trail here are the lab's own illustration.
+
 ## Every agent has a custodian, and every action is approved
 
 An orphaned agent is flagged. emma.hartley proposes quarantining an agent. Nobody approves their own proposal and a custodian cannot approve at all: only a tenant administrator can. priya.nair approves, then it runs, and the audit log names who did each step. An administrator's own action runs immediately (the deck says only administrators act immediately), still audited with their name. Stale approvals are refused if the agent changed in between.
@@ -51,6 +55,7 @@ Challenge: Agents created in cloud consoles sit outside identity processes: nobo
 - **Risk scoring: slide 45 vs slide 21.** Slide 45 describes a five-level risk score built from 46 findings as part of AI Platform Agents (ENHANCED, GA). Slide 21 lists "Risk Scoring" (outlier detection based on risky access and anomalous behaviour) as Planned. The deck does not say how the two relate: they may be different things (a finding-based score versus outlier detection), or the score may be only partly shipped. The lab does not resolve this: it shows a finding-based score, tags it, and claims nothing about outlier detection.
 - **Quarantine: "nine" sources, seven names.** Slide 45 says quarantine works on nine sources and names seven (Bedrock Agents and AgentCore, Lex, Vertex AI, Copilot Studio, Agentforce, Snowflake Cortex). The other two are not named. The deck says nine but names seven; the other two are not named, so the lab models seven (lab reading). Quarantine is refused, with that reason, on every other source, including Google Agent Builder and Azure AI Foundry.
 - **Safe sync: the line is cut off in the PDF.** The slide 45 sentence about what a run does after a partial failure is partly hidden in the PDF. The lab implements the safe behaviour (nothing is deleted; agents not seen are marked unknown, never gone) and labels it "lab reading of a partly-cut-off deck line", not the deck's words.
+- **Agent graph (2026-11-23 deck) versus Access Visualization (slide 21).** The 2026-11-23 deck describes a cross-platform, normalized agent graph under AI Platform Agents: see what agents can reach, detect risky patterns and give auditors one trail across the enterprise. It gives the graph no availability tag of its own. The 2026-11-02 deck lists Access Visualization as Planned (slide 21). Neither deck says how the two relate. The lab's Agent graph tab is its own illustration of the described idea, built from the lab's own inventory and findings: it claims no product behaviour and does not resolve the difference.
 - **Slide 35 vs 57 naming.** Slide 35 retires "Workload Agent Discovery & Control" in favour of "AI Platform Agents"; this lab follows slide 35.
 
 ## Availability (slide 21, and what the lab models)
@@ -63,7 +68,7 @@ Challenge: Agents created in cloud consoles sit outside identity processes: nobo
 - **Agent Classification** (Roadmap (Q4 2026)): No behaviour is claimed. The lab only reads an owner hint at discovery to name a custodian (lab reading of slide 19, not rule-based classification).
 - **Custodian Management (rule-based assignment)** (Roadmap (Q4 2026)): No behaviour is claimed. Custodians here come from an owner hint or are assigned by hand through an approved transfer.
 - **Agent Events** (Roadmap (Q4 2026)): Not modelled. No behaviour is claimed.
-- **Access Visualization** (Planned): Not modelled. No behaviour is claimed.
+- **Access Visualization** (Planned): No behaviour is claimed. The lab draws an Agent graph tab of its own (lab-invented) as an illustration of the cross-platform agent graph the 2026-11-23 deck describes; see the discrepancy note.
 - **Risk Scoring (outlier detection on risky access and anomalous behaviour)** (Planned): The lab shows a finding-based five-level score (slide 45) and tags it Planned; it claims nothing about outlier detection. See the discrepancy note.
 - **Certification campaigns (slides 18 and 58)** (described in the deck, availability not stated): Modelled as a clock-free state machine (lab reading).
 - **Succession management (slide 19)** (described in the deck, availability not stated): Modelled as proposed transfers that an administrator approves (lab reading).
@@ -86,7 +91,8 @@ Challenge: Agents created in cloud consoles sit outside identity processes: nobo
 - How the deck's five-level score is computed, and whether it is the same thing as the Planned "Risk Scoring" on slide 21.
 - Which two sources besides the seven named make up the deck's "nine" for quarantine: the deck does not name them, so the lab models seven and refuses quarantine elsewhere.
 - What the product does after a partial sync failure (the slide line is cut off); the lab's safe behaviour is a lab reading.
-- Activity Collectors, Shadow AI Discovery, Agent Lifecycle Management, rule-based classification and custodian assignment, Agent Events and Access Visualization: not modelled.
+- Activity Collectors, Shadow AI Discovery, Agent Lifecycle Management, rule-based classification and custodian assignment and Agent Events: not modelled.
+- The agent graph: how the product builds its cross-platform, normalized graph, what it draws, which risky patterns it detects and what its auditor trail holds are not shown here. The lab's graph, its layout, its highlighting and its trail are its own, built from the lab's inventory and its 13 illustrative findings; nothing seeded reaches across platforms.
 - Slide 58's "policies flag conflicting access with preventative and detective scans" and "activity monitoring": not modelled.
 - The inner shapes of the AgentCore gateway JSON blobs (the schema gives only the field names), the product's real scorecard rules, its approval rules and its audit format.
 - Real authentication to any provider: the lab holds no credential for any of them; anything credential-shaped you type is masked and never kept.

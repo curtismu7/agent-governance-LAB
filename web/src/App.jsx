@@ -6,6 +6,7 @@ import SyncTab from "./components/SyncTab";
 import GatewayTab from "./components/GatewayTab";
 import PrivateTab from "./components/PrivateTab";
 import DiagramTab from "./components/DiagramTab";
+import AgentGraphTab from "./components/AgentGraphTab";
 import TalkTrack from "./components/TalkTrack";
 import LastAction from "./components/LastAction";
 import useLab from "./hooks/useLab";
@@ -23,6 +24,7 @@ import ModeModal from "./mode-modal/ModeModal.jsx";
 export const TABS = [
   { id: "inventory", label: "Inventory" },
   { id: "review", label: "Permission review" },
+  { id: "graph", label: "Agent graph" },
   { id: "ownership", label: "Ownership" },
   { id: "sync", label: "Safe sync" },
   { id: "gateway", label: "AgentCore gateway" },
@@ -205,6 +207,7 @@ export default function App() {
                   {tab === "private" && <PrivateTab {...props} />}
                 </>
               )}
+              {tab === "graph" && <AgentGraphTab mode={mode} vertical={vertical} lab={lab} scenarioId={scenarioId} resetSignal={resetSignal} />}
               {tab === "diagram" && <DiagramTab vertical={vertical} resetSignal={resetSignal} />}
               {tab === "talk" && <TalkTrack talk={story.talkTrack} />}
               {mode === "live" && WRITE_TABS.includes(tab) && <LastAction last={lab.last} />}

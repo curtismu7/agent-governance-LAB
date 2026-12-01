@@ -21,7 +21,8 @@ test('every claim names its slide; the numbers are the deck\'s (13 sources, 12 d
 });
 
 test('the deck discrepancies are shown, not resolved: risk scoring (slide 21 vs 45), nine vs seven, the cut-off line', () => {
-  assert.deepEqual(DISCREPANCIES.map((d) => d.id), ['risk-scoring', 'nine', 'cut-off', 'naming']);
+  assert.deepEqual(DISCREPANCIES.map((d) => d.id), ['risk-scoring', 'nine', 'cut-off', 'agent-graph', 'naming']);
+  const g = DISCREPANCIES.find((d) => d.id === 'agent-graph').text; assert.match(g, /Access Visualization/); assert.match(g, /Planned/); assert.match(g, /does not resolve/); assert.match(g, /claims no product behaviour/);
   const r = DISCREPANCIES.find((d) => d.id === 'risk-scoring').text; assert.match(r, /Slide 21/); assert.match(r, /Planned/); assert.match(r, /does not resolve/);
   assert.match(DISCREPANCIES.find((d) => d.id === 'nine').text, /names seven/);
   assert.match(DISCREPANCIES.find((d) => d.id === 'cut-off').text, /lab reading of a partly-cut-off deck line/);
