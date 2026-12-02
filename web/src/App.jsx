@@ -109,6 +109,10 @@ export default function App() {
     await lab.reload();
   };
   const select = (id) => { setTab(id); try { window.history.replaceState(null, "", `#${id}`); } catch { /* ignore */ } };
+  const closeMenuOnTab = (event) => {
+    if (!event.target.closest(".sheet > .sheet__nav a[href]")) return;
+    document.querySelector('[data-testid="menu-button"]')?.click();
+  };
 
   useEffect(() => {
     const on = (e) => {
@@ -136,7 +140,7 @@ export default function App() {
   const props = { story, mode, vertical, lab, actor };
   return (
     <div className={`app${presenter ? " app--presenter" : ""}`}>
-      <header className="shell-bar">
+      <header className="shell-bar" onClick={closeMenuOnTab}>
         <div className="shell-brand">
           <span className="brand-mark" aria-hidden="true">◈</span>
           <span className="shell-brand__text">
@@ -155,7 +159,7 @@ export default function App() {
           ))}
         </nav>
         <TopMenu
-          mode={{ value: mode === "live" || mode === "privilege" ? "real" : "mock", onChange: setMode, realAvailable: true, realHint: "Live: the lab's own simulated local engine when Privilege is not configured. With Privilege settings: read-only console inventory." }}
+          mode={{ value: mode === "live" || mode === "privilege" ? "real" : "mock", onChange: setMode, realAvailable: true, realHint: "Live: the lab's own simulated local engine when Privilege is not configured. With Privilege settings: read-only console inventory.", realHintAlways: true }}
           shelfUrl={info?.shelfUrl || undefined}
           vertical={{ value: vertical, onChange: setVertical, options: story ? story.verticals : ["airlines"] }}
           theme={{ value: theme, onChange: setTheme }}
@@ -172,6 +176,12 @@ export default function App() {
               <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined}
                 onClick={(e) => { e.preventDefault(); select(t.id); }}>{t.label}</a>
             ))}
+            <label className="sheet__vertical">
+              Vertical
+              <select aria-label="Vertical" data-testid="sheet-vertical-select" value={vertical} onChange={(e) => setVertical(e.target.value)}>
+                {(story?.verticals || ["airlines"]).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
+            </label>
           </nav>
         </TopMenu>
       </header>

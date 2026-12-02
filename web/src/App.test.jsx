@@ -63,6 +63,25 @@ const proposeQuarantine = async (agentId, who) => {
 };
 
 describe("shell", () => {
+  it("the menu sheet offers the vertical switch and closes after choosing a tab; Real explains its mode", async () => {
+    await mount();
+    await userEvent.click(screen.getByTestId("mode-modal-ok"));
+    await userEvent.click(screen.getByTestId("menu-button"));
+    const sheet = await screen.findByTestId("menu-sheet");
+    const sheetVertical = within(sheet).getByRole("combobox", { name: "Vertical" });
+    await userEvent.selectOptions(sheetVertical, "health");
+    await waitFor(() => {
+      expect(seen.map((x) => x.url).filter((url) => url.includes("/api/story"))).toContain(`${base}/api/story?vertical=health`);
+      expect(sheetVertical).toHaveValue("health");
+      expect(screen.getByTestId("vertical-select")).toHaveValue("health");
+    }, T);
+    await userEvent.click(within(sheet).getByRole("link", { name: "Ownership" }));
+    expect(screen.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("menu-sheet")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("roster")).toHaveTextContent(VERTICALS.health.castCustodian), T);
+    expect(screen.getByTestId("mode-real")).toHaveAttribute("title", expect.stringMatching(/Live: the lab's own simulated local engine/));
+  });
+
   it("opens on a MOCK modal that says it is simulated and UNVERIFIED, there is no banner, and every tab still tags its claims, in presenter mode too", async () => {
     await mount();
     expect(modal()).toHaveAttribute("data-mode", "mock");
@@ -86,8 +105,7 @@ describe("shell", () => {
     const sheet = await screen.findByTestId("menu-sheet");
     for (const t of TABS) expect(within(sheet).getAllByRole("link", { name: t.label })).toHaveLength(1);
     await userEvent.click(within(sheet).getByRole("link", { name: "Agent graph" }));
-    expect(screen.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(screen.getByTestId("menu-button"));
+    expect(screen.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("menu-sheet")).toBeNull();
     await userEvent.keyboard("p");
     expect(screen.getByTestId("presenter-say")).toBeInTheDocument();
