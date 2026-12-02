@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 Canonical source: AI-DEMO-Standalone `main` `da1b968c1eb3b4824cc2a685fb261a6a5669a052` (open #865/#868 changes deliberately excluded).
 
-PR: draft PR to be opened on `final-ui/convert`; link to be recorded.
+PR: [draft #36](https://github.com/curtismu7/agent-governance-LAB/pull/36), branch `final-ui/convert`; independently reviewed code head `2c381f1`, documentation finalization `f751d44`.
 
 Classification: agent run **none** · business story **yes** · Story mode **no** · video take/e2e **none**.
 
