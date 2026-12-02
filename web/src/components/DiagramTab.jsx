@@ -15,7 +15,7 @@ export default function DiagramTab({ vertical, resetSignal }) {
     getJson(`/api/diagram?vertical=${encodeURIComponent(vertical)}&name=${name}`).then((j) => { if (live) setPattern(j); }, (e) => { if (live) setError(e.message); });
     return () => { live = false; };
   }, [vertical, name]);
-  if (error) return <p className="field-error" role="alert">Could not load the diagram ({error}).</p>;
+  if (error) return <div className="notice" data-tone="error" role="alert"><span className="notice__icon" aria-hidden="true">!</span><span className="notice__title">Could not load the diagram</span><p className="notice__body">{error} Choose a diagram above to try loading it again.</p></div>;
   return (
     <>
       <div className="seg" role="group" aria-label="Diagram">

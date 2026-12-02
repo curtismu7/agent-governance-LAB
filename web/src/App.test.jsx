@@ -42,10 +42,10 @@ const modal = () => screen.getByTestId("mode-modal");
 const MOCK_LINE = /tables from the lab's own governance engine, read-only/;
 const LIVE_LINE = /Live is still simulated: the lab's own local engine acts on your proposals/;
 const mount = async () => { render(<App />); await screen.findByTestId("scenarios", {}, T); };
-const nav = () => within(screen.getByRole("navigation", { name: "Lab sections" }));
+const nav = () => within(document.querySelector(".shell-bar__nav"));
 const tab = (name) => userEvent.click(nav().getByRole("link", { name }));
 const click = (id) => userEvent.click(screen.getByTestId(id));
-const live = async () => { await userEvent.selectOptions(screen.getByTestId("mode-select"), "real"); await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE)); await screen.findByTestId("actor", {}, T); await waitFor(() => expect(screen.getByTestId("tile-live")).toHaveTextContent("23"), T); };
+const live = async () => { await userEvent.click(screen.getByTestId("mode-real")); await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE)); await screen.findByTestId("actor", {}, T); await waitFor(() => expect(screen.getByTestId("tile-live")).toHaveTextContent("23"), T); };
 const setValue = (id, value) => fireEvent.change(screen.getByTestId(id), { target: { value } });
 const pick = (id, value) => userEvent.selectOptions(screen.getByTestId(id), value);
 const actAs = (who) => pick("actor", who);
@@ -78,6 +78,17 @@ describe("shell", () => {
     }
     await tab("Inventory");
     await userEvent.click(screen.getByTestId("mode-modal-ok")); // the open modal owns the keyboard, so Got it first
+    // jsdom does not load app.css; production asserts the hidden copy's computed display at every required width.
+    expect(document.querySelectorAll(".sheet__nav")).toHaveLength(1);
+    expect(document.querySelector(".top-menu__row > .sheet__nav")).not.toBeNull();
+    expect(screen.queryByTestId("menu-sheet")).toBeNull();
+    await userEvent.click(screen.getByTestId("menu-button"));
+    const sheet = await screen.findByTestId("menu-sheet");
+    for (const t of TABS) expect(within(sheet).getAllByRole("link", { name: t.label })).toHaveLength(1);
+    await userEvent.click(within(sheet).getByRole("link", { name: "Agent graph" }));
+    expect(screen.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByTestId("menu-button"));
+    expect(screen.queryByTestId("menu-sheet")).toBeNull();
     await userEvent.keyboard("p");
     expect(screen.getByTestId("presenter-say")).toBeInTheDocument();
     expect(screen.queryByTestId("banner")).toBeNull();
@@ -115,7 +126,7 @@ describe("shell", () => {
     await mount();
     await userEvent.click(screen.getByTestId("mode-modal-ok"));
     expect(screen.queryByTestId("mode-modal")).toBeNull();
-    await userEvent.selectOptions(screen.getByTestId("mode-select"), "real");
+    await userEvent.click(screen.getByTestId("mode-real"));
     await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE), T);
     expect(modal()).toHaveAttribute("data-mode", "mock");
     await userEvent.click(screen.getByTestId("mode-modal-ok"));
@@ -124,10 +135,10 @@ describe("shell", () => {
 
   it("Live says it is simulated in the header badge and says why Real opened as Live", async () => {
     await mount();
-    await userEvent.selectOptions(screen.getByTestId("mode-select"), "real");
+    await userEvent.click(screen.getByTestId("mode-real"));
     await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE), T);
     expect(screen.getByTestId("mode")).toHaveTextContent(/^Live \(simulated\)/);
-    expect(screen.getByTestId("mode")).toHaveClass("shell-badge--real");
+    expect(screen.getByTestId("mode")).not.toHaveClass("shell-badge--real");
     expect(screen.getByTestId("real-note")).toHaveTextContent(/Real opened as Live, the lab's own simulated local engine.*nothing is read from a Privilege console/);
   });
 
@@ -135,21 +146,21 @@ describe("shell", () => {
     await mount();
     for (const t of TABS) {
       await tab(t.label);
-      await userEvent.selectOptions(screen.getByTestId("mode-select"), "real"); await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE)); expect(modal()).toHaveAttribute("data-mode", "mock"); expect(screen.getByTestId("mode")).toHaveTextContent("Live (simulated) (local engine, loopback only)");
-      await userEvent.selectOptions(screen.getByTestId("mode-select"), "mock"); await waitFor(() => expect(modal()).toHaveTextContent(MOCK_LINE)); expect(screen.getByTestId("mode")).toHaveTextContent("Mock (tables)");
+      await userEvent.click(screen.getByTestId("mode-real")); await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE)); expect(modal()).toHaveAttribute("data-mode", "mock"); expect(screen.getByTestId("mode")).toHaveTextContent("Live (simulated) (local engine, loopback only)");
+      await userEvent.click(screen.getByTestId("mode-mock")); await waitFor(() => expect(modal()).toHaveTextContent(MOCK_LINE)); expect(screen.getByTestId("mode")).toHaveTextContent("Mock (tables)");
     }
   });
 
   it("rule 19: the toggle is server-backed — each switch POSTs /api/mode with exactly {source} and the page reloads its data", async () => {
     await mount();
     seen.length = 0;
-    await userEvent.selectOptions(screen.getByTestId("mode-select"), "real");
+    await userEvent.click(screen.getByTestId("mode-real"));
     await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE), T);
     expect(seen.some((r) => r.url.endsWith("/api/mode") && r.body === JSON.stringify({ source: "real" }))).toBe(true);
     expect(seen.some((r) => r.url.includes("/api/state?"))).toBe(true);
     expect(screen.getByTestId("mode")).toHaveTextContent("Live (simulated) (local engine, loopback only)");
     seen.length = 0;
-    await userEvent.selectOptions(screen.getByTestId("mode-select"), "mock");
+    await userEvent.click(screen.getByTestId("mode-mock"));
     await waitFor(() => expect(modal()).toHaveTextContent(MOCK_LINE), T);
     expect(seen.some((r) => r.url.endsWith("/api/mode") && r.body === JSON.stringify({ source: "mock" }))).toBe(true);
     expect(screen.getByTestId("mode")).toHaveTextContent("Mock (tables)");
@@ -157,7 +168,7 @@ describe("shell", () => {
 
   it("rule 19: the mode the server holds survives a reload, and a refused switch shows the server's reason", async () => {
     await mount();
-    await userEvent.selectOptions(screen.getByTestId("mode-select"), "real");
+    await userEvent.click(screen.getByTestId("mode-real"));
     await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE), T);
     cleanup(); render(<App />);
     await waitFor(() => expect(modal()).toHaveTextContent(LIVE_LINE), T);
@@ -574,7 +585,7 @@ describe("stale answers", () => {
     await waitFor(() => expect(screen.getByTestId("run-sync")).toBeEnabled(), T);
     let release; const held = new Promise((r) => { release = r; });
     gate = (u) => (u.includes("/api/sync") ? held : null);
-    await click("run-sync"); await userEvent.selectOptions(screen.getByTestId("mode-select"), "mock");
+    await click("run-sync"); await userEvent.click(screen.getByTestId("mode-mock"));
     await waitFor(() => expect(modal()).toHaveTextContent(MOCK_LINE), T);
     await tab("Inventory");
     await waitFor(() => expect(screen.getByTestId("tile-live")).toHaveTextContent("23"), T);
@@ -700,7 +711,10 @@ describe("Agent graph", () => {
     await mount();
     gate = (u) => (u.includes("/api/agent-graph") ? Promise.reject(new Error("down")) : null);
     await tab("Agent graph");
-    expect(await screen.findByTestId("graph-error", {}, T)).toHaveTextContent(/Could not load the graph/);
+    const graphError = await screen.findByTestId("graph-error", {}, T);
+    expect(graphError).toHaveTextContent(/Could not load the graph/);
+    expect(within(graphError).getByText("Could not load the graph")).toHaveClass("notice__title");
+    expect(graphError).toHaveTextContent(/Choose another view or agent to try again\. The rest of the lab still works\./);
     await tab("Inventory"); expect(screen.getByTestId("tile-live")).toBeInTheDocument();
   }, 60000);
 

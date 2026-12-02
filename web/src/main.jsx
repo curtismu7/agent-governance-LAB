@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import "./styles/standalone-ui.css";
+import "./styles/th-bridge.css";
 import "./top-menu/top-menu.css";
 import "./components/JsonPane.css";
 import "./components/VerifyMark.css";

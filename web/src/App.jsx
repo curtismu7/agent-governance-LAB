@@ -102,7 +102,7 @@ export default function App() {
     setModeError(null);
     const r = await postJson("/api/mode", { source: m === "real" ? "real" : "mock" });
     if (!r.ok) { setModeError(r.body?.detail || r.body?.error || `HTTP ${r.status}`); return; }
-    setModeState(r.body?.mode || m);
+    setModeState(r.body?.mode || r.body?.source || m);
     setModeKnown(true);
     setRealNote(r.body?.note === "real_without_privilege_settings" ? "Real opened as Live, the lab's own simulated local engine (loopback only): the Privilege settings are missing or not usable, so nothing is read from a Privilege console." : null);
     setRealFetched(r.body?.fetchedAt || null);
@@ -137,24 +137,29 @@ export default function App() {
   return (
     <div className={`app${presenter ? " app--presenter" : ""}`}>
       <header className="shell-bar">
-        <span className="shell-brand">
-          <span className="shell-logo" aria-hidden="true">AG</span>
-          <h1>Agent Governance LAB</h1>
-          <span className={`shell-badge${mode && mode !== "mock" ? " shell-badge--real" : ""}`} data-testid="mode">
-            {mode === "privilege" ? "Real" : mode === "live" ? "Live (simulated)" : mode === "mock" ? "Mock" : "..."}
-            <span className="sr-only">{mode === "privilege" ? " (live Privilege, read-only)" : mode === "live" ? " (local engine, loopback only)" : mode === "mock" ? " (tables)" : ""}</span>
+        <div className="shell-brand">
+          <span className="brand-mark" aria-hidden="true">◈</span>
+          <span className="shell-brand__text">
+            <h1>Agent Governance LAB</h1>
+            <span className="shell-brand__tag">Agent inventory &amp; access control</span>
           </span>
-        </span>
-        <nav className="shell-nav" aria-label="Lab sections">
+          <span className={`mode-chip${mode === "privilege" ? " shell-badge--real" : ""}`} data-mode={mode === "privilege" ? "real" : "mock"} data-testid="mode">
+            {mode === "privilege" ? "Privilege (Real, read-only)" : mode === "live" ? "Live (simulated)" : mode === "mock" ? "Mock" : "..."}
+            <span className="sr-only">{mode === "live" ? " (local engine, loopback only)" : mode === "mock" ? " (tables)" : ""}</span>
+          </span>
+        </div>
+        <nav className="shell-bar__nav" aria-label="Lab sections">
           {TABS.map((t) => (
             <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined}
               onClick={(e) => { e.preventDefault(); select(t.id); }}>{t.label}</a>
           ))}
         </nav>
         <TopMenu
-          mode={{ value: mode === "live" ? "real" : "mock", onChange: setMode, realAvailable: true }}
+          mode={{ value: mode === "live" || mode === "privilege" ? "real" : "mock", onChange: setMode, realAvailable: true, realHint: "Live: the lab's own simulated local engine when Privilege is not configured. With Privilege settings: read-only console inventory." }}
+          shelfUrl={info?.shelfUrl || undefined}
           vertical={{ value: vertical, onChange: setVertical, options: story ? story.verticals : ["airlines"] }}
           theme={{ value: theme, onChange: setTheme }}
+          extra={<>{!info?.shelfUrl && <ShelfLink />}<ReturnLink app="agent-governance-lab" variant="header" /><VerifyMark id="agent-governance-lab" /></>}
           fontSize={{ value: fontStep, onChange: setFontStep }}
           present={{ active: presenter, onToggle: () => setPresenter((v) => !v), label: "Presenter (P)" }}
           talkTrack={{ active: talkOpen, onToggle: () => setTalkOpen((v) => !v) }}
@@ -162,16 +167,19 @@ export default function App() {
           version={info?.version || null}
           onReset={reset}
         >
-          <ShelfLink />
-          <VerifyMark id="agent-governance-lab" />
-          <ReturnLink app="agent-governance-lab" variant="header" />
+          <nav className="sheet__nav" aria-label="Lab sections">
+            {TABS.map((t) => (
+              <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined}
+                onClick={(e) => { e.preventDefault(); select(t.id); }}>{t.label}</a>
+            ))}
+          </nav>
         </TopMenu>
       </header>
       <main className="page">
         <ReturnLink app="agent-governance-lab" />
-        {(error || lab.error) && <p className="app-error" role="alert">Could not load the lab ({error || lab.error}). Is the server running?</p>}
-        {modeError && <p className="app-error" role="alert" data-testid="mode-error">{modeError}</p>}
-        {realNote && !modeError && <p className="muted" data-testid="real-note">{realNote}</p>}
+        {(error || lab.error) && <div className="message-banner" data-type="error" role="alert"><h3>Could not load the lab</h3><p>{error || lab.error} Check that the lab server is running, then reload the page.</p></div>}
+        {modeError && <div className="message-banner" data-type="error" role="alert" data-testid="mode-error"><h3>Could not switch mode</h3><p>{modeError} Choose the mode again to retry.</p></div>}
+        {realNote && !modeError && <div className="message-banner" data-type="info" role="status" data-testid="real-note"><p>{realNote}</p></div>}
         {mode === "privilege" && realFetched && <p className="muted" data-testid="real-fetched">Live Privilege inventory fetched at {realFetched} (read-only).</p>}
         <p className="sr-only" role="status" aria-live="polite">{resetMsg}</p>
         {!presenter && (story || (mode === "live" && roster.length > 0)) && (

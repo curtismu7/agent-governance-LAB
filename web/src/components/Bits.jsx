@@ -69,5 +69,5 @@ export function useSeq() {
 // A refusal or a success message under a control, as text.
 export function Outcome({ last, prefix }) {
   if (!last || (prefix && !last.route.includes(prefix))) return null;
-  return last.ok ? <p className="muted" role="status" data-testid="outcome">Done.</p> : <p className="field-error" role="alert" data-testid="outcome">Refused ({last.error}): {visible(last.detail || "")}</p>;
+  return last.ok ? <div className="notice" data-tone="ok" role="status" data-testid="outcome"><span className="notice__icon" aria-hidden="true">✓</span><span className="notice__title">Done.</span><p className="notice__body">The local lab completed the action.</p></div> : <div className="notice" data-tone="error" role="alert" data-testid="outcome"><span className="notice__icon" aria-hidden="true">!</span><span className="notice__title">Refused ({last.error})</span><p className="notice__body">{visible(last.detail || "")}</p></div>;
 }

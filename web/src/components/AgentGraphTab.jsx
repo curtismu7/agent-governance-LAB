@@ -90,7 +90,7 @@ export default function AgentGraphTab({ mode, vertical, lab, scenarioId, resetSi
         </label>
       </section>
 
-      {error && <p className="field-error" role="alert" data-testid="graph-error">Could not load the graph ({error}). The rest of the lab still works.</p>}
+      {error && <div className="notice" data-tone="error" role="alert" data-testid="graph-error"><span className="notice__icon" aria-hidden="true">!</span><span className="notice__title">Could not load the graph</span><p className="notice__body">{error} Choose another view or agent to try again. The rest of the lab still works.</p></div>}
       {!now && !error && <p className="muted">Loading...</p>}
       {pending && <p className="muted" role="status" data-testid="graph-updating">Updating the graph...</p>}
 
