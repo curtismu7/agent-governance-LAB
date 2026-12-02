@@ -44,6 +44,9 @@ describe("the page", () => {
     await waitFor(() => expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "real"), T);
     expect(screen.getByTestId("mode-modal")).toHaveTextContent(/REAL/);
     expect(screen.getByTestId("mode-modal")).toHaveTextContent(MODE_LINES.real);
+    expect(screen.getByTestId("mode")).toHaveTextContent("Privilege (Real, read-only)");
+    expect(screen.getByTestId("mode")).toHaveClass("shell-badge--real");
+    expect(screen.getByTestId("mode-real")).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByTestId("banner")).toBeNull();
   });
 
