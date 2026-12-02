@@ -77,6 +77,7 @@ describe("shell", () => {
     }, T);
     await userEvent.click(within(sheet).getByRole("link", { name: "Ownership" }));
     expect(screen.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("menu-button")).toHaveFocus();
     expect(screen.queryByTestId("menu-sheet")).toBeNull();
     await waitFor(() => expect(screen.getByTestId("roster")).toHaveTextContent(VERTICALS.health.castCustodian), T);
     expect(screen.getByTestId("mode-real")).toHaveAttribute("title", expect.stringMatching(/Live: the lab's own simulated local engine/));
@@ -106,6 +107,7 @@ describe("shell", () => {
     for (const t of TABS) expect(within(sheet).getAllByRole("link", { name: t.label })).toHaveLength(1);
     await userEvent.click(within(sheet).getByRole("link", { name: "Agent graph" }));
     expect(screen.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("menu-button")).toHaveFocus();
     expect(screen.queryByTestId("menu-sheet")).toBeNull();
     await userEvent.keyboard("p");
     expect(screen.getByTestId("presenter-say")).toBeInTheDocument();

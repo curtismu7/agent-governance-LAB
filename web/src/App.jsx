@@ -111,7 +111,9 @@ export default function App() {
   const select = (id) => { setTab(id); try { window.history.replaceState(null, "", `#${id}`); } catch { /* ignore */ } };
   const closeMenuOnTab = (event) => {
     if (!event.target.closest(".sheet > .sheet__nav a[href]")) return;
-    document.querySelector('[data-testid="menu-button"]')?.click();
+    const button = document.querySelector('[data-testid="menu-button"]');
+    button?.click();
+    button?.focus();
   };
 
   useEffect(() => {
