@@ -113,6 +113,7 @@ function maskLooks(raw, opts) {
 // engine's `free`), so a token that straddles a limit is masked or refused, never half shown, and nothing is silently dropped. Input over MAX_SCAN is not scanned
 // and is not kept either: it comes back as one marker.
 export const TOO_LONG = '[masked:too-long]';
+export const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/;
 export function cleanFree(value) {
   const raw = String(value ?? '');
   if (raw.length > MAX_SCAN) return TOO_LONG;

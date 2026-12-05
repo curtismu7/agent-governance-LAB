@@ -171,6 +171,8 @@ test('Real with usable AGL_PRIV_* settings loads the live inventory through the 
     const pb = await propose.json();
     assert.equal(pb.ok, true, `retag on a live record works (${pb.error || ''})`);
     assert.equal(pb.state.agents.find((a) => a.id === agentId).tags.environment, 'staging');
+    const sensor = await fetch(`${url}api/proposals`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'privilege', vertical: 'airlines', proposal: { actor: C.castCustodian, agentId: 'sensor-mcp-fetch', kind: 'claim-sensor-finding', params: {}, reason: 'claim' } }) });
+    assert.equal(sensor.status, 409); assert.equal((await sensor.json()).error, 'privilege_sensor_read_only');
     // a write with an unloaded world is refused (a restart clears it)
   } finally {
     await new Promise((r) => api.close(r));
