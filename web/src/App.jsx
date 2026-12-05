@@ -219,7 +219,7 @@ export default function App() {
               )}
               {!lab.state ? <p className="muted">Loading...</p> : (
                 <>
-                  {tab === "inventory" && <InventoryTab {...props} scenarioId={scenarioId} setScenarioId={setScenarioId} />}
+                  {tab === "inventory" && <InventoryTab {...props} scenarioId={scenarioId} setScenarioId={setScenarioId} resetSignal={resetSignal} />}
                   {tab === "review" && <ReviewTab {...props} />}
                   {tab === "ownership" && <OwnershipTab {...props} />}
                   {tab === "sync" && <SyncTab {...props} />}

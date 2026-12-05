@@ -8,9 +8,10 @@ import { PRIVILEGE_SOURCE_ID, PRIVILEGE_SOURCE } from './privilegeMap.js';
 import { FINDINGS, assess, buildContext, levelOf } from './findings.js';
 import { seedGateways, seedOrphanEngines, metadata, scorecard, gatewayAction } from './gateway.js';
 import { buildRoster } from './cast.js';
-import { cleanFree } from './credentials.js';
+import { cleanFree, UNSAFE_TEXT } from './credentials.js';
 import { formatTraceparent } from './trace.js';
 import { refuse } from './errors.js';
+import { seedSensorFindings } from './sensorFindings.js';
 
 export const AUDIT_MARGIN = 40; // new work is refused once fewer than this many audit slots are free: one action never writes more than this many entries
 export const SUCCESSION = 'succession (lab)'; // the proposer of a transfer that a custodian's departure triggers
@@ -46,6 +47,7 @@ export class Engine {
     this.trace = null; this.hops = []; this.hopsTruncated = false;
     this.s = this.fresh();
     this.runSync([], privilege ? 'live Privilege (initial scan)' : 'lab (initial scan)');
+    this.s.sensorFindings = seedSensorFindings(this.cast, [...this.s.agents.values()]);
   }
 
   fresh() {
@@ -59,7 +61,18 @@ export class Engine {
       gateways: this.privilege ? this.privilege.gateways : seedGateways(this.cast), orphanEngines: this.privilege ? [] : seedOrphanEngines(),
     };
   }
-  reset() { this.s = this.fresh(); this.hops = []; this.runSync([], 'lab (initial scan)'); }
+  reset() {
+    this.s = this.fresh(); this.hops = []; this.runSync([], 'lab (initial scan)');
+    this.s.sensorFindings = seedSensorFindings(this.cast, [...this.s.agents.values()]);
+  }
+
+  // Separate from snapshot(): these findings never become another source or alter inventory totals or generated Mock scenarios.
+  sensorState() {
+    const data = clone(this.s.sensorFindings);
+    // Sensor proposals live in the same audit/proposal ledger but not the inventory's proposal list or open count.
+    data.proposals = this.s.proposals.filter((p) => p.kind === 'claim-sensor-finding').map((p) => clone(p));
+    return data;
+  }
 
   // ---------- helpers -------------------------------------------------------------------------------------------------------------------------
   hop(label, request, response) {
@@ -90,8 +103,52 @@ export class Engine {
     return p.id;
   }
   agent(id) { const a = isStr(id) ? this.s.agents.get(id) : null; need(a, 'unknown_agent', 'no such agent in the inventory', 404); return a; }
+  sensorFinding(id) { const f = isStr(id) ? this.s.sensorFindings.findings.find((x) => x.id === id) : null; need(f, 'unknown_finding', 'no such sensor finding', 404); return f; }
   live(a) { return a.status === 'active' || a.status === 'unknown'; }
   bump(a) { a.rev += 1; }
+
+  // Sensor claiming is a lab-illustrated adapter over the normal proposal gate. It never creates an inventory agent or joins a source.
+  validateSensorClaim(f, { propose = true } = {}) {
+    if (propose) {
+      need(!this.s.proposals.some((p) => OPEN.has(p.status) && p.kind === 'claim-sensor-finding' && p.agentId === f.id), 'duplicate_proposal', 'the same claim is already open for this finding', 409);
+      need(this.s.proposals.length < LIMITS.proposals, 'workspace_full', `a workspace keeps at most ${LIMITS.proposals} proposals: Reset`, 409);
+    }
+    need(f.canClaim && f.status === 'Unowned', 'already_in_state', f.alreadyInInventory || 'the finding is already Registered or has an open claim', 409);
+    return {};
+  }
+
+  refusePrivilegeSensor(p) {
+    if (p?.kind === 'claim-sensor-finding') need(!this.privilege, 'privilege_sensor_read_only', 'Privilege shows sensor findings only through its read-only explanation', 409);
+  }
+
+  proposeSensorClaim(input) {
+    need(!this.privilege, 'privilege_sensor_read_only', 'Privilege shows sensor findings only through its read-only explanation', 409);
+    strictKeys(input, ['actor', 'agentId', 'kind', 'params', 'reason'], 'the proposal');
+    const who = this.actor(input.actor);
+    const finding = this.sensorFinding(input.agentId);
+    need(input.kind === 'claim-sensor-finding', 'bad_kind', 'kind must be claim-sensor-finding');
+    strictKeys(input.params ?? {}, [], 'the proposal');
+    if (who.role !== 'custodian') { this.audit('refused:not_allowed', who.id, { findingId: finding.id, proposalKind: input.kind }); throw refuse('not_allowed', 'only a custodian can illustrate claiming a sensor finding', 403); }
+    this.validateSensorClaim(finding);
+    need(!UNSAFE_TEXT.test(input.agentId) && !UNSAFE_TEXT.test(input.reason ?? ''), 'unsafe_text', 'claim fields cannot contain control or bidi characters');
+    const reason = input.reason === undefined ? '' : free(input.reason, LIMITS.reason, 'reason');
+    need(this.s.audit.length + 3 <= LIMITS.audit, 'workspace_full', `the audit log is nearly full (${this.s.audit.length} of ${LIMITS.audit} entries): Reset`, 409);
+    const p = { id: `prop-${pad(++this.s.seq.proposal)}`, agentId: finding.id, kind: 'claim-sensor-finding', params: {}, reason, proposedBy: who.id, status: 'proposed', agentRev: finding.rev, decidedBy: null, decision: null, comment: '', executedBy: null, result: null, isSensorClaim: true };
+    this.s.proposals.push(p);
+    finding.canClaim = false;
+    this.audit('proposal.created', who.id, { proposal: p.id, findingId: finding.id, proposalKind: p.kind });
+    return { proposalId: p.id, status: p.status };
+  }
+
+  performSensorClaim(p, whoId) {
+    const finding = this.sensorFinding(p.agentId);
+    if (finding.rev !== p.agentRev || finding.status !== 'Unowned') { this.markStale(p, 'the finding changed after the approval'); throw refuse('stale_proposal', 'the finding changed after the approval; propose it again', 409); }
+    finding.status = 'Registered'; finding.custodian = p.proposedBy; finding.registryEntry = `Agent Registry entry (lab): ${finding.id}`; this.bump(finding);
+    p.status = 'executed'; p.executedBy = whoId; p.result = { registered: finding.id, custodian: finding.custodian, registryEntry: finding.registryEntry, labIllustrated: true };
+    this.audit('proposal.executed', whoId, { proposal: p.id, findingId: finding.id, proposalKind: p.kind, approvedBy: p.decidedBy });
+    this.hop(`lab controller to the Agent Registry: ${p.kind} (lab illustration, never sent)`, { method: 'POST', url: `https://agent-registry.lab.example/findings/${finding.id}/claim`, body: { by: whoId, approvedBy: p.decidedBy } }, { status: 200, body: p.result });
+    return { result: p.result };
+  }
 
   // ---------- discovery and the safe sync -----------------------------------------------------------------------------------------------------
   // Org enumeration: AWS member accounts of the lab's organization are listed and onboarded automatically, scoped by organizational unit.
@@ -276,9 +333,10 @@ export class Engine {
   propose(input) {
     strictKeys(input, ['actor', 'agentId', 'kind', 'params', 'reason'], 'the proposal');
     const who = this.actor(input.actor);
+    need(typeof input.kind === 'string' && [...PROPOSAL_KINDS, 'claim-sensor-finding'].includes(input.kind), 'bad_kind', `kind must be one of ${[...PROPOSAL_KINDS, 'claim-sensor-finding'].join(', ')}`);
+    if (input.kind === 'claim-sensor-finding') return this.proposeSensorClaim(input);
     const a = this.agent(input.agentId);
     need(this.live(a), 'agent_not_live', 'that agent is gone or deleted', 409);
-    need(typeof input.kind === 'string' && PROPOSAL_KINDS.includes(input.kind), 'bad_kind', `kind must be one of ${PROPOSAL_KINDS.join(', ')}`);
     // Operations are restricted to administrators and each agent's assigned custodian (slide 45).
     if (who.role !== 'admin' && who.id !== a.custodian) { this.audit('refused:not_allowed', who.id, { agentId: a.id, proposalKind: input.kind }); throw refuse('not_allowed', 'only an administrator or this agent\'s assigned custodian can propose an action on it', 403); }
     const params = this.validateKind(a, input.kind, input.params === undefined ? {} : input.params);
@@ -299,12 +357,14 @@ export class Engine {
   markStale(p, why) {
     p.status = 'stale'; p.result = { stale: why };
     this.audit('proposal.stale', 'lab', { proposal: p.id, why });
+    if (p.isSensorClaim) this.sensorFinding(p.agentId).canClaim = true;
     this.releaseItem(p);
   }
 
   decide(input) {
     strictKeys(input, ['actor', 'proposalId', 'decision', 'comment'], 'the decision');
     const p = this.proposal(input.proposalId);
+    this.refusePrivilegeSensor(p);
     const who = this.actor(input.actor);
     if (who.id === p.proposedBy) { this.audit('refused:self_approval', who.id, { proposal: p.id }); throw refuse('self_approval', 'nobody approves their own proposal', 403); }
     if (who.role !== 'admin') { this.audit('refused:admin_only', who.id, { proposal: p.id }); throw refuse('admin_only', 'every custodian action needs approval from a tenant administrator', 403); }
@@ -314,25 +374,26 @@ export class Engine {
     need(p.status !== 'stale', 'stale_proposal', 'that proposal went stale', 409);
     need(p.status === 'proposed', 'already_decided', 'that proposal is already decided', 409);
     if (input.decision === 'approve') {
-      const a = this.s.agents.get(p.agentId);
-      if (!a || !this.live(a) || a.rev !== p.agentRev) { this.markStale(p, 'the agent changed after the proposal'); throw refuse('stale_proposal', 'the agent changed after the proposal was made; propose it again', 409); }
+      const a = p.isSensorClaim ? this.s.sensorFindings.findings.find((f) => f.id === p.agentId) : this.s.agents.get(p.agentId);
+      if (!a || (!p.isSensorClaim && !this.live(a)) || a.rev !== p.agentRev) { this.markStale(p, p.isSensorClaim ? 'the finding changed after the proposal' : 'the agent changed after the proposal'); throw refuse('stale_proposal', 'the subject changed after the proposal was made; propose it again', 409); }
     }
     p.status = input.decision === 'approve' ? 'approved' : 'denied'; p.decidedBy = who.id; p.decision = input.decision; p.comment = comment;
     this.audit(p.status === 'approved' ? 'proposal.approved' : 'proposal.denied', who.id, { proposal: p.id, agentId: p.agentId });
-    if (p.status === 'denied') this.releaseItem(p);
+    if (p.status === 'denied') { this.releaseItem(p); if (p.isSensorClaim) this.sensorFinding(p.agentId).canClaim = true; }
     return { proposalId: p.id, status: p.status };
   }
 
   execute(input) {
     strictKeys(input, ['actor', 'proposalId'], 'the call');
     const p = this.proposal(input.proposalId);
+    this.refusePrivilegeSensor(p);
     const who = this.actor(input.actor);
     if (who.role !== 'admin' && who.id !== p.proposedBy) { this.audit('refused:not_allowed', who.id, { proposal: p.id }); throw refuse('not_allowed', 'only an administrator or the proposer executes an approved proposal', 403); }
     need(p.status !== 'executed', 'already_executed', 'that proposal already ran', 409);
     need(p.status !== 'denied', 'proposal_denied', 'that proposal was denied', 409);
     need(p.status !== 'stale', 'stale_proposal', 'that proposal went stale', 409);
     need(p.status === 'approved', 'not_approved', 'an administrator must approve the proposal before it runs', 409);
-    const r = this.performProposal(p, who.id);
+    const r = p.isSensorClaim ? this.performSensorClaim(p, who.id) : this.performProposal(p, who.id);
     return { proposalId: p.id, status: p.status, result: r.result };
   }
 
@@ -579,10 +640,10 @@ export class Engine {
         bySource: (this.privilege ? [{ id: PRIVILEGE_SOURCE_ID, name: 'PingOne Privilege (live)' }] : SOURCES).map((x) => ({ source: x.id, name: x.name, count: liveAgents.filter((a) => a.source === x.id).length })),
         byLevel, orphaned: liveAgents.filter((a) => a.actionRequired.includes('orphaned')).length,
         actionRequired: liveAgents.filter((a) => a.actionRequired.length).length, recentlyDiscovered: agents.filter((a) => a.discoveredAtRun === newest && newest > 0).map((a) => a.id),
-        newestRun: newest, openProposals: s.proposals.filter((p) => OPEN.has(p.status)).length,
+        newestRun: newest, openProposals: s.proposals.filter((p) => OPEN.has(p.status) && !p.isSensorClaim).length,
       },
       roster: [...s.people.values()].map((p) => ({ id: p.id, role: p.role, departed: p.departed, agents: all.filter((a) => a.custodian === p.id && this.live(a)).length })),
-      proposals: s.proposals.map((p) => ({ ...p })), audit: [...s.audit, ...s.refusals].sort((x, y) => x.n - y.n).map((a) => ({ ...a })),
+      proposals: s.proposals.filter((p) => !p.isSensorClaim).map((p) => ({ ...p })), audit: [...s.audit, ...s.refusals].sort((x, y) => x.n - y.n).map((a) => ({ ...a })),
       auditInfo: { cap: LIMITS.audit, used: s.audit.length, refusalsKept: s.refusals.length, refusalsCap: LIMITS.refusals, refusalsDropped: s.dropped.refusals, runsDropped: s.dropped.runs, pollsDropped: s.dropped.polls, room: LIMITS.audit - s.audit.length },
       campaign: s.campaigns.length ? clone(s.campaigns[s.campaigns.length - 1]) : null, campaigns: s.campaigns.length,
       sync: { runs: s.runs.map((r) => clone(r)), last: lastRun ? clone(lastRun) : null },
