@@ -22,6 +22,7 @@ import { createPrivilegeClient, fetchConsoleCert } from './privilegeClient.js';
 import { permitHost } from './netguard.js';
 import { mapApplications, mapGateways } from './privilegeMap.js';
 import { buildAgentGraph, VIEW_IDS } from './agentGraph.js';
+import { seedSensorFindings, SENSOR_REAL_MESSAGE } from './sensorFindings.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIST = process.env.WEB_DIST || path.resolve(HERE, '../../web/dist');
@@ -50,7 +51,7 @@ export function createApp({ health = createHealth(), configFile = CONFIG, worksp
   const methodsOf = new Map();
   const known = (method, route) => methodsOf.set(route, [...(methodsOf.get(route) || []), method.toUpperCase()]);
 
-  for (const r of ['/story', '/diagram', '/info', '/state', '/agent-graph']) known('get', r);
+  for (const r of ['/story', '/diagram', '/info', '/state', '/agent-graph', '/sensor-findings']) known('get', r);
   known('post', '/mode');
   api.get('/story', (req, res) => { noStore(res); res.json(buildStory(castFor(req), verticalOf(req))); });
   api.get('/diagram', (req, res) => { noStore(res); res.json(buildDiagram(castFor(req), DIAGRAM_NAMES.includes(req.query.name) ? req.query.name : DIAGRAM_NAMES[0])); });
@@ -116,6 +117,18 @@ export function createApp({ health = createHealth(), configFile = CONFIG, worksp
     const { id, mode, vertical, ...rest } = r;
     return res.json({ mode, vertical, workspace: id, ...rest });
   });
+  // Independent of /api/state: sensor findings are neither a source nor a Mock-table field. Mock is an isolated seeded view;
+  // only Live (simulated) has proposals. Privilege deliberately never reads a sensor or returns its illustrative data.
+  api.get('/sensor-findings', (req, res) => {
+    const id = ws(req, res); if (!id) return;
+    noStore(res);
+    const mode = modeOf(req.query.mode); if (!mode) return res.status(400).json({ error: 'bad_mode', message: 'mode must be mock, live or privilege' });
+    if (mode === 'privilege') return res.json({ mode, message: SENSOR_REAL_MESSAGE });
+    const vertical = verticalOf(req);
+    if (mode === 'mock') return res.json({ mode, vertical, workspace: id, readOnly: true, proposals: [], ...seedSensorFindings(castFor(req), liveState(id, workspaces, vertical, castFor(req)).agents) });
+    const engine = workspaces.engine(id, vertical, castFor(req));
+    return res.json({ mode, vertical, workspace: id, readOnly: false, ...engine.sensorState() });
+  });
   // The cross-platform agent graph: a pure function of the same state the other tabs read (no second inventory). view = risky or one platform; agent = the
   // one in focus (its trail, and its arrows to walk). A bad value is refused with a fixed message that never echoes it.
   api.get('/agent-graph', (req, res) => {
@@ -145,7 +158,7 @@ export function createApp({ health = createHealth(), configFile = CONFIG, worksp
         res.set('traceparent', r.traceparent);
         const common = { workspace: id, mode, vertical, hops: r.hops, hopsTruncated: r.hopsTruncated, traceId: r.traceId, state: r.state };
         if (r.outcome.ok) return res.json({ ok: true, result: r.outcome.result, ...common });
-        return res.status(r.outcome.status || 400).json({ ok: false, error: r.outcome.code, detail: r.outcome.detail, ...common });
+        return res.status(r.outcome.status || 400).json({ ok: false, error: r.outcome.code, message: r.outcome.detail, detail: r.outcome.detail, ...common });
       } catch (e) { return next(e); }
     });
   };

@@ -12,7 +12,7 @@ Agents created in cloud consoles sit outside identity processes: nobody inventor
 
 ## One inventory across thirteen sources
 
-The dashboard shows what was recently discovered, what needs action and a filter per platform. Open reservations-assistant: its identity, model, configuration, tools, knowledge bases, guardrails, credentials, bindings and sub-agents are all on one page. Agents from the Google Agent Registry carry their A2A agent cards, and AWS member accounts are onboarded by organizational unit.
+The dashboard shows what was recently discovered, what needs action and a filter per platform. Open reservations-assistant: its identity, model, configuration, tools, knowledge bases, guardrails, credentials, bindings and sub-agents are all on one page. Agents from the Google Agent Registry carry their A2A agent cards, and AWS member accounts are onboarded by organizational unit. A separate Found on Kubernetes panel shows four Self-Hosted Agents sensor findings: the documented pod, namespace, labels and kind are kept apart from the lab-invented overlay. A custodian can propose a claim, an administrator approves it and the lab-illustrated registry entry becomes Registered; nothing joins the inventory or changes its thirteen sources. This is not the Shadow AI Discovery roadmap item.
 
 ## Permission review and a risk score
 
@@ -91,7 +91,7 @@ Challenge: Agents created in cloud consoles sit outside identity processes: nobo
 - How the deck's five-level score is computed, and whether it is the same thing as the Planned "Risk Scoring" on slide 21.
 - Which two sources besides the seven named make up the deck's "nine" for quarantine: the deck does not name them, so the lab models seven and refuses quarantine elsewhere.
 - What the product does after a partial sync failure (the slide line is cut off); the lab's safe behaviour is a lab reading.
-- Activity Collectors, Shadow AI Discovery, Agent Lifecycle Management, rule-based classification and custodian assignment and Agent Events: not modelled.
+- Activity Collectors, Shadow AI Discovery, Agent Lifecycle Management, rule-based classification and custodian assignment and Agent Events: not modelled. The Inventory sensor panel documents the Self-Hosted Agents sensor finding shape, not Shadow AI Discovery; its overlay fields and claim workflow are lab-illustrated and do not join the inventory.
 - The agent graph: how the product builds its cross-platform, normalized graph, what it draws, which risky patterns it detects and what its auditor trail holds are not shown here. The lab's graph, its layout, its highlighting and its trail are its own, built from the lab's inventory and its 13 illustrative findings; nothing seeded reaches across platforms.
 - Slide 58's "policies flag conflicting access with preventative and detective scans" and "activity monitoring": not modelled.
 - The inner shapes of the AgentCore gateway JSON blobs (the schema gives only the field names), the product's real scorecard rules, its approval rules and its audit format.

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { visible } from "../safeText";
 import { AvailTag, ClaimTag, FieldSources, Json, LevelTag, SourceTag, StatusTag } from "./Bits";
+import SensorFindings from "./SensorFindings";
 
 // Inventory / AI Platform Agents (slides 45 and 58): a cross-cloud inventory across thirteen sources, a dashboard (recently discovered, action required, platform filters)
 // and per-agent detail ("deep agent anatomy"). Mock reads a generated table; Live reads the workspace engine.
-export default function InventoryTab({ story, mode, lab, actor, scenarioId, setScenarioId }) {
+export default function InventoryTab({ story, mode, vertical, lab, actor, scenarioId, setScenarioId, resetSignal }) {
   const s = lab.state;
   const [source, setSource] = useState("all");
   const [level, setLevel] = useState("all");
@@ -79,8 +80,12 @@ export default function InventoryTab({ story, mode, lab, actor, scenarioId, setS
 
       {detail && <AgentDetail a={detail} />}
 
+      <section className="panel" aria-label="Kubernetes sensor findings">
+        <SensorFindings key={`${mode}|${vertical}|${lab.data?.workspace || "default"}`} mode={mode} vertical={vertical} lab={lab} actor={actor} resetSignal={resetSignal} />
+      </section>
+
       <section className="panel" aria-label="AWS Organizations" data-testid="org-panel">
-        <h3 className="panel__sub"><span className="step-num" data-n="4" aria-hidden="true"></span>AWS Organizations: accounts enumerated and onboarded by organizational unit <SourceTag source="deck" /></h3>
+        <h3 className="panel__sub"><span className="step-num" data-n="5" aria-hidden="true"></span>AWS Organizations: accounts enumerated and onboarded by organizational unit <SourceTag source="deck" /></h3>
         <p className="muted">Organization {s.org.id} (fake). A new account in an onboarded unit is picked up at the next sync. {s.provider.released ? "The new account has appeared." : "A new account will appear before the second scan."}</p>
         <div className="seg" role="group" aria-label="Organizational units">
           {s.org.ous.map((o) => <button key={o.id} type="button" aria-pressed={s.org.onboardedOus.includes(o.id)} disabled={readOnly} onClick={() => toggleOu(o.id)} data-testid={`ou-${o.id}`}>{o.label}{s.org.onboardedOus.includes(o.id) ? ": onboarded" : ": not onboarded"}</button>)}
@@ -93,7 +98,7 @@ export default function InventoryTab({ story, mode, lab, actor, scenarioId, setS
       </section>
 
       <details data-testid="availability">
-        <summary><span className="step-num" data-n="6" aria-hidden="true"></span>What is available, what is roadmap (slide 21)</summary>
+        <summary><span className="step-num" data-n="7" aria-hidden="true"></span>What is available, what is roadmap (slide 21)</summary>
         <div className="scroll"><table className="tbl tbl--wide">
           <thead><tr><th>Capability</th><th>Availability</th><th>What the lab does</th></tr></thead>
           <tbody>{story.availability.map((x) => <tr key={x.capability}><td>{x.capability}</td><td><AvailTag value={x.availability} /></td><td>{x.lab}</td></tr>)}</tbody>
