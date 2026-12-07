@@ -38,6 +38,8 @@ test('no shipped text names a real customer, company or tenant', () => {
     for (const name of fs.readdirSync(dir)) {
       if (skip.has(name)) continue;
       const p = path.join(dir, name);
+      // The copied, hash-pinned shared brand detector intentionally lists the retired airline names.
+      if (p === path.join(root, 'server/src/brand')) continue;
       if (fs.statSync(p).isDirectory()) walk(p);
       else if (!['repo.test.mjs', 'story.test.js', 'content-pack.test.mjs', 'airlines.test.js'].some((n) => p.endsWith(n))) {
         const t = fs.readFileSync(p, 'utf8').toLowerCase();
@@ -63,6 +65,15 @@ test('the CI workflow is GitHub-hosted, Node 26 only, and carries the forbidden-
 test('package.json requires Node 26 and the Dockerfile uses a Node 26 base', () => {
   assert.equal(JSON.parse(read('package.json')).engines.node, '>=26');
   assert.ok((read('Dockerfile').match(/^FROM node:26-alpine/gm) || []).length === 2);
+});
+
+test('the web Docker build stage includes the server brand module before Vite runs', () => {
+  const docker = read('Dockerfile');
+  const copy = docker.indexOf('COPY server/src/brand server/src/brand');
+  const build = docker.indexOf('RUN npm run build -w web');
+  assert.ok(copy >= 0 && copy < build, 'Vite can resolve web imports of ../../server/src/brand in a clean Docker build');
+  const ignores = read('.dockerignore').split('\n').map((line) => line.trim()).filter(Boolean);
+  assert.ok(!ignores.some((line) => line === 'server' || line === 'server/' || line === '**/server' || line === '**/server/'), 'the build-stage brand COPY is not excluded');
 });
 
 test('README follows the README standard: title ends in LAB, plain Tier and Repo lines, the port text, a run-from-a-clone section; no internal names', () => {

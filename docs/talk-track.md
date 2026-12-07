@@ -8,7 +8,7 @@
 
 ## Start with the problem
 
-Agents created in cloud consoles sit outside identity processes: nobody inventoried them and nobody knows what they reach. Each over-privileged agent is a silent breach path that no current review covers. (Ping's challenge text, slide 45. AirGuard Airlines has agents in AWS, Google, Azure and three SaaS platforms.)
+Agents created in cloud consoles sit outside identity processes: nobody inventoried them and nobody knows what they reach. Each over-privileged agent is a silent breach path that no current review covers. (Ping's challenge text, slide 45. PingAir Airlines has agents in AWS, Google, Azure and three SaaS platforms.)
 
 ## One inventory across thirteen sources
 

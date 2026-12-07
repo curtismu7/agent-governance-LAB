@@ -98,7 +98,7 @@ export const PLAIN = [
   'phone support is available 24 hours, call 1234567890 or see version 1.2.3 and build 20261102',
   'role-lab-admin-ops and sa-vertex-01.proj-lab-001 hold roles/aiplatform.user',
   'passing the review needs sign-off from priya.nair and lee.park, see non-human-identity-governance-track',
-  'see https://gw1.airguard.example and https://github.example/payments-api/pull/123 and the incident write-up',
+  'see https://gw1.pingair.example and https://github.example/payments-api/pull/123 and the incident write-up',
   'the handbook says 100%25 of reviews need two approvers, see 50%2B coverage and password - see the handbook',
   'order 4111 1111 1111 1112 is not a card number (it fails the check digit)',
   'the password reset link, the token requirements and the pw reset steps are in the handbook',
