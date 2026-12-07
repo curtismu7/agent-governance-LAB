@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { createApp, startHttpServer } from "../../server/src/app.js";
 import { createHealth } from "../../server/src/health.js";
 import { VERTICALS } from "../../server/src/cast.js";
+import { AIRLINE, findRetiredNames } from "../../server/src/brand/airlineBrand.js";
 import App, { MODE_LINES, TABS } from "./App";
 import { labelOffsets } from "./components/PatternDiagram";
 import { setJsonView } from "./components/JsonPane";
@@ -63,6 +64,15 @@ const proposeQuarantine = async (agentId, who) => {
 };
 
 describe("shell", () => {
+  it("renders the shared airline in the default page and Help, with no retired brand text", async () => {
+    await mount();
+    expect(document.body).toHaveTextContent(`${AIRLINE.name} has agents in AWS, Google, Azure and three SaaS platforms`);
+    await userEvent.click(screen.getByTestId("mode-modal-ok"));
+    await userEvent.click(screen.getByTestId("help-link"));
+    expect(await screen.findByRole("dialog")).toHaveTextContent(`the default is ${AIRLINE.name}`);
+    expect(findRetiredNames(wholePageText())).toEqual([]);
+  });
+
   it("the menu sheet offers the vertical switch and closes after choosing a tab; Real explains its mode", async () => {
     await mount();
     await userEvent.click(screen.getByTestId("mode-modal-ok"));
@@ -484,8 +494,8 @@ describe("AgentCore gateway", () => {
     await click("toggle-tg-2"); await waitFor(() => expect(screen.getByTestId("target-tg-2")).toHaveTextContent(/disabled/), T);
     setValue("endpoint", "https://example.com"); await click("pin");
     await waitFor(() => expect(screen.getByTestId("last-action")).toHaveTextContent(/refused \(bad_endpoint\)/), T);
-    setValue("endpoint", "https://gw1.airguard.example"); await click("pin");
-    await waitFor(() => expect(screen.getByTestId("pinned")).toHaveTextContent("https://gw1.airguard.example"), T);
+    setValue("endpoint", `https://gw1.${AIRLINE.emailDomain}`); await click("pin");
+    await waitFor(() => expect(screen.getByTestId("pinned")).toHaveTextContent(`https://gw1.${AIRLINE.emailDomain}`), T);
     await click("end-s-0002"); await waitFor(() => expect(screen.queryByTestId("session-s-0002")).toBeNull(), T);
     await click("to-closed"); await waitFor(() => expect(screen.getByTestId("last-action")).toHaveTextContent(/refused \(confirmation_mismatch\)/), T);
     expect(screen.getByTestId("waf-mode")).toHaveTextContent("open");

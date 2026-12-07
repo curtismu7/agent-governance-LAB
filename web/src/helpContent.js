@@ -1,4 +1,6 @@
 // What the Help dialog says. Plain, and as hedged as the rest of the lab (rule 2): what was measured, what is simulated, what is UNVERIFIED.
+import { AIRLINE } from "../../server/src/brand/airlineBrand.js";
+
 export const HELP_SECTIONS = [
   {
     heading: "What this lab is",
@@ -26,7 +28,7 @@ export const HELP_SECTIONS = [
     heading: "How to use the page",
     body: [
       "Tabs: Inventory (the dashboard and per-agent deep anatomy), Permission review (the five-level score), Agent graph (what each agent can reach across platforms, the risky patterns the review already scores, and an auditor trail for one agent: the lab's own illustration of an idea the deck describes, drawn from this lab's inventory), Ownership (propose, approve or deny, execute — plus remediation, succession and the certification campaign), Safe sync (inject failures, watch a partial run mark unseen agents unknown, never gone), AgentCore gateway (disable a target, flip the WAF mode, close a bypass route, flip log-only to enforcing behind a typed confirmation), Private network, Diagram, Talk track.",
-      "Diagram boxes can be dragged; Reset in the header restores them. Presenter is the P key (Esc leaves). Vertical packs (airlines, finance, health, retail) change every name; the default is AirGuard Airlines."
+      `Diagram boxes can be dragged; Reset in the header restores them. Presenter is the P key (Esc leaves). Vertical packs (airlines, finance, health, retail) change every name; the default is ${AIRLINE.name}.`
     ]
   },
   {

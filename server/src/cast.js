@@ -3,6 +3,7 @@
 // Every person, agent, account and host in a pack is synthetic: only .example hosts, no real company, tenant or account.
 import fs from 'node:fs';
 import { scanHosts } from './safety.js';
+import { AIRLINE } from './brand/airlineBrand.js';
 
 const TOKEN = /\{\{(\w+)\}\}/g;
 const MAX_CAST = 40;
@@ -28,7 +29,7 @@ export const VERTICALS = {
     castRecord: 'inventory', castPayment: 'payment',
   },
   airlines: {
-    castBrand: 'AirGuard Airlines', castHost: 'airguard', castAdmin: 'priya.nair', castAdmin2: 'grace.okafor', castCustodian: 'emma.hartley', castCustodian2: 'noah.reyes',
+    castBrand: AIRLINE.name, castHost: AIRLINE.host, castAdmin: 'priya.nair', castAdmin2: 'grace.okafor', castCustodian: 'emma.hartley', castCustodian2: 'noah.reyes',
     castCustodian3: 'alice.chen', castOutsider: 'dave.okoro', castTeam: 'digital-platform',
     castDomain1: 'reservations', castDomain2: 'loyalty', castDomain3: 'flight-ops', castDomain4: 'baggage', castDomain5: 'crew-scheduling', castDomain6: 'check-in',
     castRecord: 'booking', castPayment: 'refund',

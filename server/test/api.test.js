@@ -253,7 +253,7 @@ test('zero outbound network attempts across the whole API in both modes', async 
     }
     await api(url, 'POST', '/api/sync', { sync: { failures: [{ source: 'lex', kind: 'error' }] } });
     await api(url, 'PUT', '/api/private-network/tenant', { tenant: { actor: A, enabled: true } });
-    await api(url, 'POST', '/api/gateways/gw-lab-01/actions', { action: { actor: A, kind: 'pin-endpoint', endpoint: 'https://gw1.airguard.example' } });
+    await api(url, 'POST', '/api/gateways/gw-lab-01/actions', { action: { actor: A, kind: 'pin-endpoint', endpoint: 'https://gw1.pingair.example' } });
     await api(url, 'POST', '/api/custodians/depart', { depart: { actor: A, person: K2, successor: C.castCustodian3 } });
   });
   assert.deepEqual(guard.attempts, []);

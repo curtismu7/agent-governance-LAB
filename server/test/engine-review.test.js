@@ -72,10 +72,10 @@ test('NIT: a departed custodian still shows as an orphan-like finding (LF-09 fir
 
 test('NIT: a pinned endpoint is normalised (lower case, no trailing dot) and the same endpoint in another spelling is a duplicate', () => {
   const e = newEngine();
-  const r = e.gateway('gw-lab-01', { actor: A, kind: 'pin-endpoint', endpoint: 'https://GW1.AirGuard.EXAMPLE.' });
-  assert.equal(r.pinnedEndpoint, 'https://gw1.airguard.example');
-  assert.equal(e.snapshot().gateways[0].pinnedEndpoint, 'https://gw1.airguard.example');
-  assert.equal(codeOf(() => e.gateway('gw-lab-01', { actor: A, kind: 'pin-endpoint', endpoint: 'https://gw1.airguard.example.' })), 'already_in_state');
+  const r = e.gateway('gw-lab-01', { actor: A, kind: 'pin-endpoint', endpoint: 'https://GW1.PingAir.EXAMPLE.' });
+  assert.equal(r.pinnedEndpoint, 'https://gw1.pingair.example');
+  assert.equal(e.snapshot().gateways[0].pinnedEndpoint, 'https://gw1.pingair.example');
+  assert.equal(codeOf(() => e.gateway('gw-lab-01', { actor: A, kind: 'pin-endpoint', endpoint: 'https://gw1.pingair.example.' })), 'already_in_state');
 });
 
 test('NIT: a scanner id or location that looks like a credential is refused, but a real Azure subscription GUID is accepted', () => {

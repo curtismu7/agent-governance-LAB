@@ -24,7 +24,7 @@ What it shows:
 6. **AgentCore gateway.** Enable or disable a tool target, switch the WAF failure mode, close a bypass route (with a before and after bypass diff), pin an endpoint, end a session, flip log-only to enforcing behind a typed confirmation. A twelve-check scorecard. The nine newly added `modelAgentCoreAccountMetadata` fields.
 7. **Private network.** Tenant setting, connections (Enabled is fixed once added), a connector that only dials out, and findings that carry where the scanner runs.
 8. **Diagram.** ReactFlow, drawn from diagram-studio/1 data loaded by name: movable boxes, Simulate, speed, Reset (restores box positions). Three diagrams (the agent graph has its own tab).
-9. **Talk track,** with a "Why it matters" entry (challenge, technical and business lines, marked as Ping claims). Also in `docs/talk-track.md`. Four vertical packs (airlines, finance, health, retail) change every name; the default is **AirGuard Airlines** (a fictional airline, `airlines`).
+9. **Talk track,** with a "Why it matters" entry (challenge, technical and business lines, marked as Ping claims). Also in `docs/talk-track.md`. Four vertical packs (airlines, finance, health, retail) change every name; the default is **PingAir Airlines** (a fictional airline, `airlines`), read from the copied shared brand package `server/src/brand/` (shared/brand `1f764b44`, unchanged). A saved `customer.config.json` `cast.brand` still wins; remove that override, and `cast.host` if it overrides the shared host, to restore the PingAir default.
 
 ### What is lab-invented, lab reading, deck claim
 

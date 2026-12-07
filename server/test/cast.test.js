@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DEFAULT_CAST, VERTICALS, buildRoster, fill, fillDeep, loadCast, unfilled, verticalFrom } from '../src/cast.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 import { rawStory } from '../src/story.js';
 import { rawDiagram, DIAGRAM_NAMES } from '../src/diagramData.js';
 import { SOURCES, seedAgents } from '../src/catalog.js';
@@ -22,11 +23,11 @@ test('there are four vertical packs (airlines is the default), and every pack de
 test('an undefined token is reported and left visible, never replaced with something', () => {
   assert.deepEqual(unfilled('hello {{castBrand}} {{nope}} {{__proto__}} {{constructor}}', DEFAULT_CAST), ['nope', '__proto__', 'constructor']);
   assert.equal(fill('{{nope}} {{constructor}}', DEFAULT_CAST), '{{nope}} {{constructor}}');
-  assert.equal(fill('{{castBrand}}', DEFAULT_CAST), 'AirGuard Airlines');
+  assert.equal(fill('{{castBrand}}', DEFAULT_CAST), AIRLINE.name);
 });
 
 test('fillDeep fills nested text and survives a deep structure', () => {
-  assert.deepEqual(fillDeep({ a: ['{{castHost}}', { b: '{{castBrand}}' }], n: 3 }, DEFAULT_CAST), { a: ['airguard', { b: 'AirGuard Airlines' }], n: 3 });
+  assert.deepEqual(fillDeep({ a: ['{{castHost}}', { b: '{{castBrand}}' }], n: 3 }, DEFAULT_CAST), { a: [AIRLINE.host, { b: AIRLINE.name }], n: 3 });
   let deep = { v: '{{castBrand}}' }; for (let i = 0; i < 50000; i++) deep = { d: deep };
   assert.doesNotThrow(() => fillDeep(deep, DEFAULT_CAST));
 });
