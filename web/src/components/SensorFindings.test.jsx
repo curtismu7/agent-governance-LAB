@@ -131,7 +131,8 @@ describe("Kubernetes self-hosted sensor panel", () => {
     expect(screen.getByTestId("sensor-claim-sensor-mcp-fetch")).toBeDisabled();
     await selectActor(C.castCustodian3);
     expect(screen.getByTestId("sensor-claim-sensor-mcp-fetch")).toBeEnabled();
-    await userEvent.selectOptions(screen.getByTestId("vertical-select"), "finance");
+    await userEvent.click(screen.getByTestId("view-menu"));
+    await userEvent.click(screen.getByTestId("view-vertical-finance"));
     await waitFor(() => expect(screen.queryByTestId("sensor-findings")).toBeNull(), T); await openPanel();
     expect(screen.getByTestId("sensor-mcp-fetch")).toHaveTextContent(VERTICALS.finance.castTeam);
     expect(screen.getByTestId("sensor-llm-host")).toHaveTextContent(VERTICALS.finance.castDomain3);
