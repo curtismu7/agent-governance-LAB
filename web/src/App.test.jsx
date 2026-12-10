@@ -68,6 +68,7 @@ describe("shell", () => {
     await mount();
     expect(document.body).toHaveTextContent(`${AIRLINE.name} has agents in AWS, Google, Azure and three SaaS platforms`);
     await userEvent.click(screen.getByTestId("mode-modal-ok"));
+    await click("help-menu");
     await userEvent.click(screen.getByTestId("help-link"));
     expect(await screen.findByRole("dialog")).toHaveTextContent(`the default is ${AIRLINE.name}`);
     expect(findRetiredNames(wholePageText())).toEqual([]);
@@ -83,9 +84,14 @@ describe("shell", () => {
     await waitFor(() => {
       expect(seen.map((x) => x.url).filter((url) => url.includes("/api/story"))).toContain(`${base}/api/story?vertical=health`);
       expect(sheetVertical).toHaveValue("health");
-      expect(screen.getByTestId("vertical-select")).toHaveValue("health");
     }, T);
-    await userEvent.click(within(sheet).getByRole("link", { name: "Ownership" }));
+    await click("view-menu");
+    expect(screen.getByTestId("view-vertical-health")).toHaveAttribute("aria-pressed", "true");
+    await click("view-menu");
+    // View's outside-click closes the sheet in the same click's capture phase.
+    await waitFor(() => expect(screen.queryByTestId("menu-sheet")).toBeNull());
+    await click("menu-button");
+    await userEvent.click(within(await screen.findByTestId("menu-sheet")).getByRole("link", { name: "Ownership" }));
     expect(screen.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByTestId("menu-button")).toHaveFocus();
     expect(screen.queryByTestId("menu-sheet")).toBeNull();
@@ -569,7 +575,8 @@ describe("Diagram, talk track, Reset", () => {
   it("the vertical switch reloads the cast: names change in the story, the roster and the agents", async () => {
     await mount(); await live(); await tab("Ownership");
     expect(screen.getByTestId("roster")).toHaveTextContent(C.castCustodian);
-    await pick("vertical-select", "health");
+    await userEvent.click(screen.getByTestId("view-menu"));
+    await userEvent.click(screen.getByTestId("view-vertical-health"));
     await waitFor(() => expect(screen.getByTestId("roster")).toHaveTextContent(VERTICALS.health.castCustodian), T);
     expect(screen.getByTestId("roster")).not.toHaveTextContent(C.castCustodian);
   });
